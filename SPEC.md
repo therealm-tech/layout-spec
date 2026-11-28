@@ -35,9 +35,10 @@ be one. Distribution of this memo is unlimited.
 8. [The `app.yaml` File](#8-the-appyaml-file)
 9. [The `cluster.yaml` File](#9-the-clusteryaml-file)
 10. [Resolution of an Instance](#10-resolution-of-an-instance)
-11. [Security Considerations](#11-security-considerations)
-12. [IANA Considerations](#12-iana-considerations)
-13. [References](#13-references)
+11. [Documentation](#11-documentation)
+12. [Security Considerations](#12-security-considerations)
+13. [IANA Considerations](#13-iana-considerations)
+14. [References](#14-references)
 - [Appendix A. Worked Example](#appendix-a-worked-example)
 
 ## 1. Introduction
@@ -57,7 +58,8 @@ instance deploys anything by itself.
 
 A file or directory that this document does not specify has no meaning in
 the layout and is not read, except as part of the content of a source
-(Sections 3, 8.2).
+(Sections 3, 8.2). Dependencies and documentation files describe the layout
+to its readers and change nothing it deploys (Sections 8.5, 11).
 
 ## 2. Requirements Language
 
@@ -119,6 +121,10 @@ shown here.
   together with the files those tools read from it and, for a source
   `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
 
+- **Documentation file**: A Markdown file that documents an app, an env, a
+  cluster, a level or an instance, and changes nothing that is deployed
+  (Section 11).
+
 - **Effective configuration**: The `app` mapping that results from combining
   the `app.yaml` files of an instance's levels (Section 10.2).
 
@@ -162,8 +168,8 @@ Each cluster states in its `cluster.yaml` (Section 9) which repo catalogue
 and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
-- `apps/<app>/app.yaml` and `apps/<app>/values.yaml` are read from the repo
-  catalogue at `repo.catalog.revision`;
+- `apps/<app>/app.yaml`, `apps/<app>/values.yaml` and `apps/<app>/README.md`
+  are read from the repo catalogue at `repo.catalog.revision`;
 - the app's source is read at its effective revision (Section 8.2). A
   source held by the repo catalogue is therefore always read at
   `repo.catalog.revision`, the same revision as the catalogue level files.
@@ -180,11 +186,14 @@ that cluster:
 `<app>`, `<env>`, `<cluster>` and `<instance>` are directory names. Each
 MUST be a valid DNS label as defined in Section 2.1 of [RFC1123], restricted
 to lowercase: lowercase letters, digits and `-`, starting and ending with a
-letter or a digit, at most 63 characters.
+letter or a digit, at most 63 characters. `README.md` is therefore never one
+of them, and a documentation file never collides with a directory of the
+layout (Section 11).
 
-The names `cluster.yaml`, `root.yaml`, `apps` and `envs` are reserved
-directly under `clusters/<cluster>/`. The layout assigns a meaning to
-`cluster.yaml` (Section 9), `apps/` (Section 7.2) and `envs/` (Section 7.3).
+The names `cluster.yaml`, `root.yaml`, `README.md`, `BOOTSTRAP.md`, `apps`
+and `envs` are reserved directly under `clusters/<cluster>/`. The layout
+assigns a meaning to `cluster.yaml` (Section 9), `README.md` and
+`BOOTSTRAP.md` (Section 11), `apps/` (Section 7.2) and `envs/` (Section 7.3).
 It reserves the OPTIONAL file `root.yaml` for bootstrapping Argo CD; its
 content is outside the scope of this document. Any other file or directory
 directly under `clusters/<cluster>/` has no meaning in the layout.
@@ -196,6 +205,7 @@ apps/
   <app>/
     app.yaml          defines the app (Section 6.1)
     values.yaml       OPTIONAL
+    README.md         OPTIONAL  documentation (Section 11)
     charts/
       <chart>/        OPTIONAL  Helm chart
     jsonnet/          OPTIONAL  Jsonnet importing the shared libraries
@@ -267,23 +277,29 @@ sources that import it; nothing in `lib/` is deployed by itself.
 ```text
 envs/
   <env>/
+    README.md                  OPTIONAL  documentation (Section 11)
     <app>/
       app.yaml                 OPTIONAL
       values.yaml              OPTIONAL
+      README.md                OPTIONAL  documentation (Section 11)
 clusters/
   <cluster>/
     cluster.yaml               REQUIRED (Section 7.4)
     root.yaml                  OPTIONAL, reserved (Section 5)
+    README.md                  OPTIONAL  documentation (Section 11)
+    BOOTSTRAP.md               OPTIONAL  documentation (Section 11)
     apps/
       <app>/                   cluster×app level
         app.yaml               OPTIONAL
         values.yaml            OPTIONAL
+        README.md              OPTIONAL  documentation (Section 11)
     envs/
       <env>/
         <app>/
           <instance>/
             app.yaml           defines the instance, MAY be empty (Section 7.3)
             values.yaml        OPTIONAL
+            README.md          OPTIONAL  documentation (Section 11)
             manifests/         OPTIONAL  plain manifests
 ```
 
@@ -359,6 +375,7 @@ null [YAML], not an empty mapping.
 | `syncOptions` | sequence of strings | Argo CD sync options of the instance [ARGOCD]. |
 | `managedNamespaceMetadata` | mapping | Labels and annotations Argo CD sets on `namespace` [ARGOCD]. |
 | `ignoreDifferences` | sequence of mappings | Differences between the desired and the live state of the instance's resources that Argo CD ignores [ARGOCD]. |
+| `dependencies` | mapping | Instances the instance depends on (Section 8.5). |
 
 Except as Section 6.2 requires for the catalogue level, every field is
 OPTIONAL at a given level. The constraints below apply to the effective
@@ -478,6 +495,47 @@ applies those fields unless `syncOptions` contains
 `RespectIgnoreDifferences=true`; the layout has no separate field for it
 [ARGOCD].
 
+### 8.5. Dependencies
+
+`dependencies` declares the instances an instance depends on, on its own
+cluster and in its own env. It is a mapping whose keys are app names and
+whose values are mappings, which MAY be empty:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `instance` | string | Instance of the app depended on. OPTIONAL. |
+
+For the instance (`<cluster>`, `<env>`, `<app>`, `<instance>`), an entry
+`<dep>` set in the effective configuration designates the instances
+(`<cluster>`, `<env>`, `<dep>`, `<i>`) that exist (Section 7.3): every one
+of them when `instance` is not set, only the one whose `<i>` is `instance`
+when it is. Keys of an entry other than `instance` have no meaning in the
+layout and are not read.
+
+- Each entry set in the effective configuration MUST designate at least one
+  instance: an app deployed outside the layout therefore cannot be one.
+- An instance MUST NOT be reached from itself by following, from each
+  instance, the instances its entries designate: an instance does not depend
+  on itself, directly or through others.
+
+`dependencies` and its entries are mappings, so they combine across levels
+key by key (Section 10.2): a level adds an entry, changes its `instance` or
+removes it with null, without repeating the entries of the levels below it.
+An entry that designates every instance of its app is written with an empty
+mapping, `<dep>: {}`; `<dep>:` with no value after it is null, which removes
+the entry [YAML]:
+
+```yaml
+app:
+  dependencies:
+    cert-manager: {}
+    postgres:
+      instance: main
+```
+
+Dependencies change nothing an instance deploys (Section 10.4). The layout
+does not order the deployment of instances.
+
 ## 9. The `cluster.yaml` File
 
 `clusters/<cluster>/cluster.yaml` is a YAML document whose only root key is
@@ -488,7 +546,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, `apps/<app>/README.md`, every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read. REQUIRED. |
@@ -566,11 +624,51 @@ one is set (Section 8.4):
 - the plain manifests of the instance's `manifests/` directory, if any
   (Section 7.3).
 
+Its dependencies (Section 8.5) and documentation files (Section 11) are not
+part of what it deploys, and change nothing in it.
+
 The system deploying the layout chooses the Argo CD project when the
 effective configuration sets none, the name of the instance's Argo CD
 Application, and the Helm release name of a Helm source (Section 8.4).
 
-## 11. Security Considerations
+## 11. Documentation
+
+### 11.1. Documentation Files
+
+A documentation file is a CommonMark [COMMONMARK] document, OPTIONAL, at one
+of the places below. It is read from the repository and at the revision
+Section 4 assigns to its place, and only to document the layout: it changes
+nothing that is deployed (Section 10.4).
+
+| File | Documents | Repository |
+|---|---|---|
+| `apps/<app>/README.md` | the app, whatever its instances | repo catalogue |
+| `envs/<env>/README.md` | the env | repo platform |
+| `envs/<env>/<app>/README.md` | the env level of the app | repo platform |
+| `clusters/<cluster>/README.md` | the cluster | repo platform |
+| `clusters/<cluster>/BOOTSTRAP.md` | how Argo CD is bootstrapped from the cluster's directory, with its `root.yaml` when it has one (Section 5) | repo platform |
+| `clusters/<cluster>/apps/<app>/README.md` | the cluster×app level of the app | repo platform |
+| `clusters/<cluster>/envs/<env>/<app>/<instance>/README.md` | the instance level | repo platform |
+
+Like the other files of their level, `envs/<env>/<app>/README.md` and
+`clusters/<cluster>/apps/<app>/README.md` document nothing unless an
+instance of `<app>` in `<env>`, or on `<cluster>`, exists (Sections 7.1,
+7.2).
+
+### 11.2. Documentation of an Instance
+
+The documentation of the instance (`<cluster>`, `<env>`, `<app>`,
+`<instance>`) is the `README.md` of each of its four levels (Section 10.1),
+from least to most specific: catalogue, env, cluster×app, instance. Unlike
+`app.yaml` and `values.yaml`, documentation files do not override one
+another: each adds to the less specific ones, and none removes them,
+whatever the `app.yaml` files of the levels hold. A missing file contributes
+nothing.
+
+How documentation files are rendered or published is outside the scope of
+this document.
+
+## 12. Security Considerations
 
 The repo catalogue provides only what is common to every deployment of an
 app, and it may be public. Files under `apps/` and `lib/` MUST NOT contain
@@ -618,16 +716,29 @@ selects, including a change made in the cluster outside the layout; with
 `RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
 SHOULD select only the resources and fields that are expected to drift.
 
-## 12. IANA Considerations
+`apps/<app>/README.md` is a file under `apps/` like any other: the facts
+specific to an env or a cluster that the first paragraph of this section
+keeps out of the repo catalogue go in the documentation files of the repo
+platform (Section 11.1).
+
+Dependencies and documentation files change nothing that is deployed, but
+people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
+administrative access to the cluster that runs Argo CD: write access to the
+repo platform at the revision it is read from lets one change those steps,
+as it lets one change `root.yaml`.
+
+## 13. IANA Considerations
 
 This document has no IANA actions.
 
-## 13. References
+## 14. References
 
-### 13.1. Normative References
+### 14.1. Normative References
 
 - **[ARGOCD]** Argo CD, "Argo CD Documentation",
   <https://argo-cd.readthedocs.io/en/stable/>.
+- **[COMMONMARK]** MacFarlane, J., "CommonMark Spec",
+  <https://spec.commonmark.org/>.
 - **[HELM]** Helm, "Values Files",
   <https://helm.sh/docs/chart_template_guide/values_files/>.
 - **[JSONNET]** Jsonnet, "Jsonnet Language Reference",
@@ -649,7 +760,7 @@ This document has no IANA actions.
 - **[YAML]** "YAML Ain't Markup Language (YAML) Version 1.2",
   <https://yaml.org/spec/1.2.2/>.
 
-### 13.2. Informative References
+### 14.2. Informative References
 
 This document has no informative references.
 
@@ -674,6 +785,12 @@ CD ignore the replica count it sets on the app's Deployment. On the cluster
 that runs Argo CD, a null `app` at the cluster×app level discards the
 catalogue's `app.yaml` of `argocd`, which the instance declares anew; in the
 `dev` env, `whoami` removes a namespace label of the catalogue with a null.
+
+`team-network-policies` depends on `team-quotas`, whose namespaces its
+policies select. Documentation files describe two apps, the `dev` env, the
+production cluster and the production instance of `whoami`, and
+`BOOTSTRAP.md` says how Argo CD is bootstrapped from the cluster that runs
+it.
 
 [`charts/therealm-layout/`](charts/therealm-layout/) is a Helm chart that
 implements this layout for Argo CD; it is outside the scope of this
