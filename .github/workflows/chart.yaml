@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF_TYPE" != tag ] || [[ "$GITHUB_REF_NAME" != chart-* ]]; then
             echo "The chart is published from a chart-X.Y.Z tag; this run is on ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}." >&2
-            echo "Start a manual run on a chart-* tag, or cut a release with scripts/release.sh." >&2
+            echo "Start a manual run on a chart-* tag, or cut a release with scripts/release.sh --chart." >&2
             exit 1
           fi
           version="${GITHUB_REF_NAME#chart-}"
@@ -54,7 +54,7 @@ jobs:
           if [ -n "$stale" ]; then
             echo "The tag says ${version}, but these committed references do not:" >&2
             printf '%s' "$stale" >&2
-            echo "Cut releases with scripts/release.sh so the two stay in step." >&2
+            echo "Cut releases with scripts/release.sh --chart so the two stay in step." >&2
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"

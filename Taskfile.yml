@@ -47,7 +47,7 @@ tasks:
         --set "cluster={{.CLUSTER}}"
 
   release:
-    desc: Bump, commit and tag a chart release, then ask before pushing
+    desc: Bump, commit and tag a specification or chart release, then ask before pushing
     interactive: true
     cmds:
       - scripts/release.sh {{.CLI_ARGS}}
