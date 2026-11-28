@@ -4,6 +4,7 @@
 |---|---|
 | Category | Project specification |
 | Scope | Repository layout for Argo CD deployments |
+| Version | 1.0 |
 
 ## Abstract
 
@@ -13,15 +14,25 @@ the description of one deployed instance. It defines two roles, the repo
 catalogue and the repo platform, which one repository may hold together.
 Everything that operates on the layout (installing Argo CD, synchronising
 applications, validating files) is outside its scope, except for what a
-deploying system deploys and how it names it (Sections 8.4, 10.4).
+deploying system deploys and how it names it (Sections 8.4, 10.4), and the
+version of this document a system states it implements.
 
 ## Status of This Memo
 
 This document is the specification of this project. It is normative for
-any repository that claims to follow the therealm layout and, for any
-system that deploys such a repository, on what it deploys and how it names
-it (Sections 8.4, 10.4). It is not an IETF document and makes no claim to
-be one. Distribution of this memo is unlimited.
+any repository that claims to follow the therealm layout; for any system
+that deploys such a repository, on what it deploys and how it names it
+(Sections 8.4, 10.4); and for any system that deploys or validates such a
+repository, on the version it states. It is not an IETF document and makes
+no claim to be one. Distribution of this memo is unlimited.
+
+Each version of this document is numbered MAJOR.MINOR, as its header
+shows. A version increments MINOR when every repository that conforms to
+the previous version also conforms to it, and increments MAJOR, resetting
+MINOR to 0, otherwise. A system that deploys or validates repositories
+following the layout MUST state the version of this document it
+implements. A repository that conforms to version X.Y therefore conforms
+to every later version X.Z.
 
 ## Table of Contents
 

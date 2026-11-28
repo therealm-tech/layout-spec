@@ -113,8 +113,8 @@ actions, the pre-commit hook revisions, the tools in `mise.toml` and
 group minor and patch bumps per ecosystem and give each major its own; none
 merges automatically, each is read and merged like any other change. The
 Dependency dashboard issue lists what Renovate tracks and what it holds back.
-Renovate never bumps the chart's own version: it moves with
-[`scripts/release.sh`](scripts/release.sh) only.
+Renovate never bumps the chart's own version or the specification's: they
+move with [`scripts/release.sh`](scripts/release.sh) only.
 
 ## Submitting a change
 
@@ -126,18 +126,46 @@ Renovate never bumps the chart's own version: it moves with
 
 ## Releasing
 
-The chart is released under `chart-X.Y.Z` tags, `chart-X.Y.Z-rcN` for a
-pre-release. [`scripts/release.sh`](scripts/release.sh) is the only supported
-way to cut one: `chart.yaml` refuses a tag that disagrees with the committed
-versions. Run it through `task release` from a clean `main`, up to date with
-`origin`:
+The specification and the chart are released apart, each with its own
+version. [`scripts/release.sh`](scripts/release.sh) is the only supported way
+to cut either. Run it through `task release` from a clean `main`, up to date
+with `origin`; it commits, tags, then asks before pushing both, defaulting to
+no. When the file holding the version already holds the one asked for, it
+commits nothing and tags `HEAD`.
+
+### The specification
+
+The specification is released under `vX.Y` tags, X.Y as SPEC.md's Status of
+This Memo defines it:
 
 ```bash
-task release -- --dry-run 0.2.0
+task release -- --dry-run 1.1
 ```
 
 ```bash
-task release -- 0.2.0
+task release -- 1.1
+```
+
+It sets the `Version` row of [SPEC.md](SPEC.md)'s header, moves the version
+the chart's README says it implements, in
+[`README.md.gotmpl`](charts/therealm-layout/README.md.gotmpl), then regenerates
+that README with `helm-docs`: a change to the layout updates the chart in the
+same change, so the chart on `main` implements the specification on `main`. It
+commits `release spec <version>` and tags `v<version>`. Pushing the tag is the
+release: no workflow runs on a `v*` tag.
+
+### The chart
+
+The chart is released under `chart-X.Y.Z` tags, `chart-X.Y.Z-rcN` for a
+pre-release, with `--chart`; `chart.yaml` refuses a tag that disagrees with
+the committed versions:
+
+```bash
+task release -- --chart --dry-run 0.2.0
+```
+
+```bash
+task release -- --chart 0.2.0
 ```
 
 It sets `version` in [`Chart.yaml`](charts/therealm-layout/Chart.yaml) and
@@ -146,9 +174,7 @@ the chart's `targetRevision` in
 [`example/clusters/mgmt-1/root.yaml`](example/clusters/mgmt-1/root.yaml) and
 the `--version` of the registry command in [README.md](README.md); a
 pre-release leaves them on the last stable version. It then commits
-`release chart <version>`, tags `chart-<version>` and asks before pushing both,
-defaulting to no. When `Chart.yaml` already holds the version, it commits
-nothing and tags `HEAD`.
+`release chart <version>` and tags `chart-<version>`.
 
 Pushing the tag runs `chart.yaml`, which publishes
 `oci://ghcr.io/therealm-tech/charts/therealm-layout:<version>`, then attests

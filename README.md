@@ -17,7 +17,9 @@ Built and maintained by [THEREALM](https://therealm.tech).
 catalogue of applications (`apps/`), per-environment overrides (`envs/`) and
 the actual deployments per cluster (`clusters/`), split between a repo
 catalogue and a repo platform, and how their files combine into one deployed
-instance.
+instance. Its versions are numbered X.Y and tagged `vX.Y`; its header gives
+the version, and its Status of This Memo section says when each number
+changes.
 
 [`charts/therealm-layout`](charts/therealm-layout) implements it: one release
 per cluster renders an Argo CD `ApplicationSet` that turns every instance of
