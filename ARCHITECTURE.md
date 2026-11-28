@@ -71,10 +71,10 @@ The resolution of SPEC.md Section 10 maps onto the generators as follows.
 ```mermaid
 flowchart TB
   matrix["matrix"]
-  instances["git files<br/>clusters/CLUSTER/envs/*/*/*/app.yaml<br/>repo platform"]
+  instances["git files<br/>clusters/CLUSTER/envs/*/apps/*/*/app.yaml<br/>repo platform"]
   merge["merge, keyed on values.app"]
   catalogue["git files<br/>apps/APP/app.yaml<br/>repo catalogue"]
-  env["git files<br/>envs/ENV/APP/app.yaml<br/>repo platform"]
+  env["git files<br/>envs/ENV/apps/APP/app.yaml<br/>repo platform"]
   clusterApp["git files<br/>clusters/CLUSTER/apps/APP/app.yaml<br/>repo platform"]
   matrix -->|"first child: one parameter set per instance"| instances
   matrix -->|"second child: rendered once per instance"| merge

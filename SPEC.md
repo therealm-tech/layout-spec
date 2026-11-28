@@ -209,6 +209,15 @@ It reserves the OPTIONAL file `root.yaml` for bootstrapping Argo CD; its
 content is outside the scope of this document. Any other file or directory
 directly under `clusters/<cluster>/` has no meaning in the layout.
 
+The names `README.md` and `apps` are reserved directly under `envs/<env>/`,
+and the name `apps` directly under `clusters/<cluster>/envs/<env>/`. The
+layout assigns a meaning to `README.md` (Section 11) and to `apps/`
+(Sections 7.1, 7.3). Any other file or directory directly under
+`envs/<env>/` or `clusters/<cluster>/envs/<env>/` has no meaning in the
+layout. Apps are grouped under `apps/` there, as under
+`clusters/<cluster>/`, so that no name of the layout collides with the name
+of an app.
+
 ## 6. The Repo Catalogue
 
 ```text
@@ -289,10 +298,11 @@ sources that import it; nothing in `lib/` is deployed by itself.
 envs/
   <env>/
     README.md                  OPTIONAL  documentation (Section 11)
-    <app>/
-      app.yaml                 OPTIONAL
-      values.yaml              OPTIONAL
-      README.md                OPTIONAL  documentation (Section 11)
+    apps/
+      <app>/                   env level
+        app.yaml               OPTIONAL
+        values.yaml            OPTIONAL
+        README.md              OPTIONAL  documentation (Section 11)
 clusters/
   <cluster>/
     cluster.yaml               REQUIRED (Section 7.4)
@@ -306,21 +316,22 @@ clusters/
         README.md              OPTIONAL  documentation (Section 11)
     envs/
       <env>/
-        <app>/
-          <instance>/
-            app.yaml           defines the instance, MAY be empty (Section 7.3)
-            values.yaml        OPTIONAL
-            README.md          OPTIONAL  documentation (Section 11)
-            manifests/         OPTIONAL  plain manifests
+        apps/
+          <app>/
+            <instance>/
+              app.yaml         defines the instance, MAY be empty (Section 7.3)
+              values.yaml      OPTIONAL
+              README.md        OPTIONAL  documentation (Section 11)
+              manifests/       OPTIONAL  plain manifests
 ```
 
 ### 7.1. Environments
 
-`envs/<env>/<app>/app.yaml` and `envs/<env>/<app>/values.yaml` are the env
-level of the app's configuration and Helm values. Both are OPTIONAL. An env
-with no override needs no directory under `envs/`. A file under
-`envs/<env>/<app>/` has no effect unless an instance of `<app>` in `<env>`
-exists.
+`envs/<env>/apps/<app>/app.yaml` and `envs/<env>/apps/<app>/values.yaml`
+are the env level of the app's configuration and Helm values. Both are
+OPTIONAL. An env with no override needs no directory under `envs/`. A file
+under `envs/<env>/apps/<app>/` has no effect unless an instance of `<app>`
+in `<env>` exists.
 
 ### 7.2. Cluster×app
 
@@ -333,14 +344,16 @@ an instance of `<app>` on `<cluster>` exists.
 ### 7.3. Instances
 
 An instance exists if and only if
-`clusters/<cluster>/envs/<env>/<app>/<instance>/app.yaml` exists. Its
+`clusters/<cluster>/envs/<env>/apps/<app>/<instance>/app.yaml` exists. Its
 content is the instance level of the configuration and MAY be empty: an
 empty file deploys the instance with the configuration resolved from the
 other levels.
 
-`clusters/<cluster>/envs/<env>/` and `clusters/<cluster>/envs/<env>/<app>/`
-only group instances: they are not levels of the configuration, and a file
-directly in either of them has no meaning in the layout.
+`clusters/<cluster>/envs/<env>/`, `clusters/<cluster>/envs/<env>/apps/` and
+`clusters/<cluster>/envs/<env>/apps/<app>/` only group instances: they are
+not levels of the configuration, and a file directly in any of them has no
+meaning in the layout. Directly in `clusters/<cluster>/envs/<env>/`, only
+`apps/` has a meaning (Section 5).
 
 `<app>` MUST be an app of the repo catalogue read by `<cluster>`, at
 `repo.catalog.revision` (Section 6.1). `<env>` is
@@ -578,9 +591,9 @@ The configuration of the instance (`<cluster>`, `<env>`, `<app>`,
 | Level | `app.yaml` | `values.yaml` | Repository |
 |---|---|---|---|
 | catalogue | `apps/<app>/app.yaml` | `apps/<app>/values.yaml` | repo catalogue |
-| env | `envs/<env>/<app>/app.yaml` | `envs/<env>/<app>/values.yaml` | repo platform |
+| env | `envs/<env>/apps/<app>/app.yaml` | `envs/<env>/apps/<app>/values.yaml` | repo platform |
 | cluster×app | `clusters/<cluster>/apps/<app>/app.yaml` | `clusters/<cluster>/apps/<app>/values.yaml` | repo platform |
-| instance | `clusters/<cluster>/envs/<env>/<app>/<instance>/app.yaml` | `clusters/<cluster>/envs/<env>/<app>/<instance>/values.yaml` | repo platform |
+| instance | `clusters/<cluster>/envs/<env>/apps/<app>/<instance>/app.yaml` | `clusters/<cluster>/envs/<env>/apps/<app>/<instance>/values.yaml` | repo platform |
 
 A missing file contributes nothing. The catalogue and instance `app.yaml`
 files define the app and the instance (Sections 6.1, 7.3); every other level
@@ -655,13 +668,13 @@ nothing that is deployed (Section 10.4).
 |---|---|---|
 | `apps/<app>/README.md` | the app, whatever its instances | repo catalogue |
 | `envs/<env>/README.md` | the env | repo platform |
-| `envs/<env>/<app>/README.md` | the env level of the app | repo platform |
+| `envs/<env>/apps/<app>/README.md` | the env level of the app | repo platform |
 | `clusters/<cluster>/README.md` | the cluster | repo platform |
 | `clusters/<cluster>/BOOTSTRAP.md` | how Argo CD is bootstrapped from the cluster's directory, with its `root.yaml` when it has one (Section 5) | repo platform |
 | `clusters/<cluster>/apps/<app>/README.md` | the cluster×app level of the app | repo platform |
-| `clusters/<cluster>/envs/<env>/<app>/<instance>/README.md` | the instance level | repo platform |
+| `clusters/<cluster>/envs/<env>/apps/<app>/<instance>/README.md` | the instance level | repo platform |
 
-Like the other files of their level, `envs/<env>/<app>/README.md` and
+Like the other files of their level, `envs/<env>/apps/<app>/README.md` and
 `clusters/<cluster>/apps/<app>/README.md` document nothing unless an
 instance of `<app>` in `<env>`, or on `<cluster>`, exists (Sections 7.1,
 7.2).

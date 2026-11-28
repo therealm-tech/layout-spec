@@ -22,12 +22,12 @@ nested under goTemplate, so every merge child carries the same `values` map.
   "repoURL" $platformURL
   "revision" $platformRevision
   "pathParamPrefix" "instanceFile"
-  "files" (list (dict "path" (printf "%sclusters/%s/envs/*/*/*/app.yaml" $platformPath $cluster)))
+  "files" (list (dict "path" (printf "%sclusters/%s/envs/*/apps/*/*/app.yaml" $platformPath $cluster)))
   "values" (dict
     "cluster" $cluster
     "env" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 3))
-    "app" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 4))
-    "instance" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 5))) }}
+    "app" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 5))
+    "instance" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 6))) }}
 {{- $mergeValues := dict "app" "{{ .values.app }}" }}
 {{- $catalogApp := dict
   "repoURL" $catalogURL
@@ -39,7 +39,7 @@ nested under goTemplate, so every merge child carries the same `values` map.
   "repoURL" $platformURL
   "revision" $platformRevision
   "pathParamPrefix" "envFile"
-  "files" (list (dict "path" (printf "%senvs/{{ .values.env }}/{{ .values.app }}/app.yaml" $platformPath)))
+  "files" (list (dict "path" (printf "%senvs/{{ .values.env }}/apps/{{ .values.app }}/app.yaml" $platformPath)))
   "values" $mergeValues }}
 {{- $clusterApp := dict
   "repoURL" $platformURL
@@ -74,7 +74,7 @@ nested under goTemplate, so every merge child carries the same `values` map.
 {{- end }}
 {{- $annotations := deepCopy (default (dict) $application.annotations) }}
 {{- if $application.manifestGeneratePaths }}
-{{- $_ := set $annotations "argocd.argoproj.io/manifest-generate-paths" (printf "/%sapps/{{ .values.app }};/%senvs/{{ .values.env }}/{{ .values.app }};/%sclusters/{{ .values.cluster }}/apps/{{ .values.app }};/{{ .instanceFile.path.path }}{{ if and (not (dig \"app\" \"url\" \"\" .)) (regexMatch \"^apps/[^/]+/jsonnet$\" (dig \"app\" \"path\" \"\" .)) }};/%slib{{ end }}" $catalogPath $platformPath $platformPath $catalogPath) }}
+{{- $_ := set $annotations "argocd.argoproj.io/manifest-generate-paths" (printf "/%sapps/{{ .values.app }};/%senvs/{{ .values.env }}/apps/{{ .values.app }};/%sclusters/{{ .values.cluster }}/apps/{{ .values.app }};/{{ .instanceFile.path.path }}{{ if and (not (dig \"app\" \"url\" \"\" .)) (regexMatch \"^apps/[^/]+/jsonnet$\" (dig \"app\" \"path\" \"\" .)) }};/%slib{{ end }}" $catalogPath $platformPath $platformPath $catalogPath) }}
 {{- end }}
 {{- with $annotations }}
 {{- $_ := set $metadata "annotations" . }}
