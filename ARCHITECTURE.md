@@ -92,7 +92,14 @@ flowchart TB
 - **Instances.** The first matrix child lists every instance `app.yaml` of
   the cluster, at `repo.platform.revision`. `env`, `app` and `instance` come
   from the segments of the file's path, offset by the depth of
-  `repo.platform.path`.
+  `repo.platform.path`. Under Argo CD's default Git file globbing, `*` matches
+  across `/`, so the instance pattern also catches `app.yaml` files nested
+  under an instance's `docs/` or `manifests/`, or under an env's `docs/`. An
+  `exclude` entry removes every match with five or more segments between
+  `envs/` and `app.yaml`; under the opt-in doublestar globbing, where `*` stays
+  within one segment, that entry matches nothing and the include alone is
+  exact. Either way only instance files remain, whatever the controller's
+  setting.
 - **`app.yaml` levels.** For each instance, the merge child reads the
   catalogue, env and cluster×app `app.yaml` of its app. The catalogue file is
   the merge base: an instance of an app missing from the catalogue yields no

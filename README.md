@@ -46,7 +46,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how the chart implements it, and why.
 
 ### Prerequisites
 
-- Argo CD ≥ 3.5, with its ApplicationSet controller.
+- Argo CD ≥ 3.5, with its ApplicationSet controller, in either of its Git
+  file globbing modes.
 - One Argo CD cluster `Secret` per cluster of the layout, named after its
   directory under `clusters/`.
 - A Git repository following [SPEC.md](SPEC.md). Argo CD needs read access to
