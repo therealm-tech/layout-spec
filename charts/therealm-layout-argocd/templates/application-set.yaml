@@ -18,11 +18,20 @@ In a matrix the first child wins on a shared key: the instance's app.yaml
 overrides the merge. In a merge later children win. Merge keys cannot be
 nested under goTemplate, so every merge child carries the same `values` map.
 */}}
+{{- /*
+Argo CD's default file globbing runs `git ls-files`, whose `*` crosses `/`:
+the include alone also matches app.yaml files under an instance's docs/ or
+manifests/ and under an env's docs/. The exclude drops every match with five
+or more segments between envs/ and app.yaml, where an instance has four.
+Under the opt-in doublestar globbing it matches no instance.
+*/}}
 {{- $instances := dict
   "repoURL" $platformURL
   "revision" $platformRevision
   "pathParamPrefix" "instanceFile"
-  "files" (list (dict "path" (printf "%sclusters/%s/envs/*/apps/*/*/app.yaml" $platformPath $cluster)))
+  "files" (list
+    (dict "path" (printf "%sclusters/%s/envs/*/apps/*/*/app.yaml" $platformPath $cluster))
+    (dict "path" (printf "%sclusters/%s/envs/*/*/*/*/*/app.yaml" $platformPath $cluster) "exclude" true))
   "values" (dict
     "cluster" $cluster
     "env" (printf "{{ index .instanceFile.path.segments %d }}" (add $platformDepth 3))

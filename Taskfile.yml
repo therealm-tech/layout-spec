@@ -23,7 +23,7 @@ tasks:
       - pre-commit run --all-files {{.CLI_ARGS}}
 
   test:
-    desc: Render the chart against every cluster of the example
+    desc: Render the chart against every cluster of the example, then check the instance files it selects
     vars:
       CLUSTERS:
         sh: ls examples/argocd/clusters
@@ -33,6 +33,7 @@ tasks:
         task: render
         vars:
           CLUSTER: '{{.ITEM}}'
+      - scripts/check-instance-files.sh
 
   render:
     desc: Render the chart against one cluster of the example (CLUSTER=<name>)

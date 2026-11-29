@@ -39,8 +39,15 @@ The commands contributors run are tasks in [`Taskfile.yml`](Taskfile.yml);
 
 ## Running the tests
 
-The tests render the chart against each cluster of the example; `helm lint`
-runs with the pre-commit hooks. Render every cluster:
+The tests render the chart against each cluster of the example, then run
+[`scripts/check-instance-files.sh`](scripts/check-instance-files.sh);
+`helm lint` runs with the pre-commit hooks. The script copies the example into a
+scratch Git repository, adds `app.yaml` files under instance and env
+`docs/` and `manifests/` directories, and checks that the instance generator's
+include and exclude patterns, as rendered, select exactly the example's
+instances. It checks both Argo CD globbing modes: the default `git ls-files`
+pathspec, and doublestar's, which shell globbing reproduces for patterns made
+of literal segments and `*`. It needs Git and Bash. Run every check:
 
 ```bash
 task test
