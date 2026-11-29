@@ -6,8 +6,9 @@
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/therealm-tech/layout-spec/badge)](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/layout-spec)
 
-The therealm Argo CD repository layout: where the files describing Argo CD
-deployments live, and a Helm chart that deploys a repository laid out that way.
+The therealm GitOps repository layout: where the files describing deployments
+to Kubernetes clusters live, and a Helm chart that deploys a repository laid
+out that way with Argo CD.
 
 Built and maintained by [THEREALM](https://therealm.tech).
 
@@ -17,13 +18,16 @@ Built and maintained by [THEREALM](https://therealm.tech).
 catalogue of applications (`apps/`), per-environment overrides (`envs/`) and
 the actual deployments per cluster (`clusters/`), split between a repo
 catalogue and a repo platform, and how their files combine into one deployed
-instance. Its versions are numbered X.Y and tagged `vX.Y`; its header gives
-the version, and its Status of This Memo section says when each number
-changes.
+instance. It does not depend on the system that deploys the layout: what is
+specific to Argo CD lives in its Argo CD binding, Section 12, which applies
+only to a system that deploys the layout with Argo CD. Its versions are
+numbered X.Y and tagged `vX.Y`; its header gives the version, and its Status
+of This Memo section says when each number changes.
 
-[`charts/therealm-layout`](charts/therealm-layout) implements it: one release
-per cluster renders an Argo CD `ApplicationSet` that turns every instance of
-that cluster into an Argo CD `Application`. Its values are documented in
+[`charts/therealm-layout`](charts/therealm-layout) implements the layout and
+its Argo CD binding: one release per cluster renders an Argo CD
+`ApplicationSet` that turns every instance of that cluster into an Argo CD
+`Application`. Its values are documented in
 [its README](charts/therealm-layout/README.md).
 
 [`example/`](example/) is a repository following the layout, with both roles
@@ -33,8 +37,8 @@ held by the same repository.
 for the layout: `trlctl init` scaffolds a repository and `trlctl validate`
 checks one against this specification.
 
-The specification covers the layout only: installing Argo CD, synchronising
-applications and validating files are outside its scope.
+The specification covers the layout only: installing the deploying system,
+synchronising instances and validating files are outside its scope.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the chart implements it, and why.
 

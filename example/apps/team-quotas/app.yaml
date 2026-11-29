@@ -1,3 +1,4 @@
 app:
   path: apps/team-quotas/jsonnet
-  project: default
+  argocd:
+    project: default

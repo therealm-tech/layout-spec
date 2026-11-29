@@ -26,20 +26,22 @@ version.
 
 In scope:
 
-- the `therealm-layout` chart, in [`charts/therealm-layout`](charts/therealm-layout)
+- the `therealm-layout` chart, the implementation of the specification's
+  Argo CD binding, in [`charts/therealm-layout`](charts/therealm-layout)
   and as published to `oci://ghcr.io/therealm-tech/charts/therealm-layout`:
   an `ApplicationSet` it renders that lets a repository reach beyond what the
   specification grants it, such as deploying to a cluster other than the
   release's, or that evaluates repository content as a template;
-- [SPEC.md](SPEC.md): a rule that grants a repository more control than its
-  [Security Considerations](SPEC.md#11-security-considerations) state.
+- [SPEC.md](SPEC.md): a rule of the layout, or of its Argo CD binding, that
+  grants a repository more control than its
+  [Security Considerations](SPEC.md#13-security-considerations) state.
 
 Out of scope:
 
 - the trust the specification grants by design: write access to the repo
   catalogue or the repo platform at a revision a cluster reads is write access
   to that cluster, as its
-  [Security Considerations](SPEC.md#11-security-considerations) state;
+  [Security Considerations](SPEC.md#13-security-considerations) state;
 - [`example/`](example/), which illustrates the layout and is not meant to be
   deployed as it stands;
 - [`trlctl`](https://github.com/therealm-tech/trlctl), and Argo CD itself:

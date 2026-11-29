@@ -4,9 +4,13 @@
 
 [SPEC.md](SPEC.md) defines the layout: which files exist, what they mean and
 how the levels of an instance combine. It is normative; the rest of the
-repository implements or illustrates it.
+repository implements or illustrates it. The layout does not depend on the
+system that deploys it; SPEC.md's Section 12, the Argo CD binding, holds what
+a system that deploys it with Argo CD must also do, and the `argocd` mapping
+of `app.yaml` that only such a system reads.
 
-[`charts/therealm-layout`](charts/therealm-layout) implements it for Argo CD.
+[`charts/therealm-layout`](charts/therealm-layout) implements the layout and
+its Argo CD binding.
 A release of the chart covers one cluster and renders a single
 `ApplicationSet`. Argo CD's ApplicationSet controller then reads the repo
 catalogue and the repo platform with git generators and generates one
@@ -103,6 +107,10 @@ flowchart TB
   the catalogue's `lib/` as its Jsonnet library path, and `lib/` among the
   `argocd.argoproj.io/manifest-generate-paths` of its `Application`, so a
   commit to a shared library refreshes the apps that can import it.
+- **Argo CD settings.** The project, the sync options, the namespace metadata
+  and the ignored differences come from the effective `argocd` mapping, which
+  the patch reads as an empty mapping when no level sets it or a level sets
+  it to null.
 - **Instance manifests.** A last source points at the instance directory of
   the repo platform, filtered to its `manifests/` by `application.manifests`.
 
@@ -152,8 +160,8 @@ flowchart TB
 - Every generated `Application` deploys to the release's cluster: no content
   of either repository may change its destination cluster.
 - The default `Application` and Helm release names follow SPEC.md
-  Section 8.4: at most `names.maxLength` characters, shortened with a SHA-256
-  suffix past it.
+  Sections 8.4 and 12.1: at most `names.maxLength` characters, shortened with
+  a SHA-256 suffix past it.
 
 ## Limitations
 

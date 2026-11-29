@@ -64,14 +64,14 @@ application:
   revisionHistoryLimit: 0
   # -- Set `argocd.argoproj.io/manifest-generate-paths` to the layout directories of each instance, and to `lib/` for a source `apps/<app>/jsonnet`, so a commit elsewhere does not regenerate its manifests. Needs a git webhook.
   manifestGeneratePaths: true
-  # -- (string) Project of an Application whose `app.yaml` sets none. Unset → every app must set `app.project`.
+  # -- (string) Project of an Application whose effective `app.yaml` sets no `argocd.project`. Unset → every instance must set `app.argocd.project`.
   defaultProject: ~
   # -- Sync policy of each Application.
   # @default -- see the keys below
   syncPolicy:
     # -- (object) Automated sync of each Application, as in an Application's `syncPolicy.automated`. Empty → manual sync.
     automated: {}
-    # -- (list) Sync options added to the ones each `app.yaml` declares.
+    # -- (list) Sync options added to the `argocd.syncOptions` of each effective `app.yaml`.
     syncOptions: []
     # -- Retry policy of a failed sync. `null` → no retry.
     # @default -- see the keys below

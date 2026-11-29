@@ -1,10 +1,11 @@
 app:
-  syncOptions:
-    - CreateNamespace=true
-    - RespectIgnoreDifferences=true
-  ignoreDifferences:
-    - group: apps
-      kind: Deployment
-      name: whoami
-      jsonPointers:
-        - /spec/replicas
+  argocd:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+    ignoreDifferences:
+      - group: apps
+        kind: Deployment
+        name: whoami
+        jsonPointers:
+          - /spec/replicas

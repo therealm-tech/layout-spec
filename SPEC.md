@@ -1,29 +1,33 @@
-# The therealm Argo CD Repository Layout
+# The therealm GitOps Repository Layout
 
 | | |
 |---|---|
 | Category | Project specification |
-| Scope | Repository layout for Argo CD deployments |
+| Scope | Repository layout for GitOps deployments to Kubernetes clusters |
 | Version | 1.0 |
 
 ## Abstract
 
-This document specifies where the files that describe Argo CD deployments
-live, what each file means, and how files at different levels combine into
-the description of one deployed instance. It defines two roles, the repo
-catalogue and the repo platform, which one repository may hold together.
-Everything that operates on the layout (installing Argo CD, synchronising
-applications, validating files) is outside its scope, except for what a
-deploying system deploys and how it names it (Sections 8.4, 10.4), and the
-version of this document a system states it implements.
+This document specifies where the files that describe deployments to
+Kubernetes clusters live, what each file means, and how files at different
+levels combine into the description of one deployed instance. It defines two
+roles, the repo catalogue and the repo platform, which one repository may
+hold together. The layout does not depend on the system that deploys it;
+its binding to Argo CD (Section 12) applies only to a system that deploys it
+with Argo CD. Everything that operates on the layout (installing the
+deploying system, synchronising instances, validating files) is outside its
+scope, except for what a deploying system deploys and how it names it
+(Sections 8.4, 10.4, 12), and the version of this document a system states
+it implements.
 
 ## Status of This Memo
 
 This document is the specification of this project. It is normative for
 any repository that claims to follow the therealm layout; for any system
 that deploys such a repository, on what it deploys and how it names it
-(Sections 8.4, 10.4); and for any system that deploys or validates such a
-repository, on the version it states. It is not an IETF document and makes
+(Sections 8.4, 10.4), and, when it deploys it with Argo CD, on Section 12;
+and for any system that deploys or validates such a repository, on the
+version it states. It is not an IETF document and makes
 no claim to be one. Distribution of this memo is unlimited.
 
 Each version of this document is numbered MAJOR.MINOR, as its header
@@ -50,9 +54,10 @@ to every later version X.Z, and deploys the same content under it.
 9. [The `cluster.yaml` File](#9-the-clusteryaml-file)
 10. [Resolution of an Instance](#10-resolution-of-an-instance)
 11. [Documentation](#11-documentation)
-12. [Security Considerations](#12-security-considerations)
-13. [IANA Considerations](#13-iana-considerations)
-14. [References](#14-references)
+12. [Argo CD Binding](#12-argo-cd-binding)
+13. [Security Considerations](#13-security-considerations)
+14. [IANA Considerations](#14-iana-considerations)
+15. [References](#15-references)
 - [Appendix A. Worked Example](#appendix-a-worked-example)
 
 ## 1. Introduction
@@ -74,6 +79,10 @@ A file or directory that this document does not specify has no meaning in
 the layout and is not read, except as part of the content of a source
 (Sections 3, 8.2). Dependencies and documentation files describe the layout
 to its readers and change nothing it deploys (Sections 8.5, 11).
+
+The layout does not depend on the system that deploys it. What a system
+needs only because it deploys the layout with a given tool is specified
+apart, in a binding to that tool: Section 12 is the binding to Argo CD.
 
 ## 2. Requirements Language
 
@@ -110,14 +119,25 @@ shown here.
 - **Env (environment)**: A name grouping instances, which can carry
   overrides under `envs/<env>/apps/` and documentation under `envs/<env>/`.
 
-- **Cluster**: A Kubernetes cluster known to Argo CD, identified by its name
-  `<cluster>`, which is the name Argo CD knows it by.
+- **Deploying system**: A system that deploys the instances of a repository
+  following the layout to their clusters.
+
+- **Deployment unit**: The object through which the deploying system deploys
+  one instance and tracks its state. Section 12.1 names it for Argo CD.
+
+- **Binding**: The requirements that apply, on top of the rest of this
+  document, to a deploying system that deploys the layout with a given tool,
+  and the key of `app` that only such a system reads (Section 8.1).
+
+- **Cluster**: A Kubernetes cluster known to the deploying system,
+  identified by its name `<cluster>`, which is the name the deploying system
+  knows it by.
 
 - **Cluster×app**: The level `clusters/<cluster>/apps/<app>/` (Section 7.2).
 
 - **Instance**: One deployment of one app in one env on one cluster,
   identified by the tuple (`<cluster>`, `<env>`, `<app>`, `<instance>`).
-  Each instance corresponds to one Argo CD Application.
+  Each instance corresponds to one deployment unit of the deploying system.
 
 - **Level**: One of the four places an instance's configuration is read
   from, from least to most specific: catalogue, env, cluster×app, instance.
@@ -220,8 +240,8 @@ The names `cluster.yaml`, `root.yaml`, `README.md`, `BOOTSTRAP.md`, `docs`,
 layout assigns a meaning to `cluster.yaml` (Section 9), `README.md`,
 `BOOTSTRAP.md` and `docs/` (Section 11), `apps/` (Section 7.2) and `envs/`
 (Section 7.3).
-It reserves the OPTIONAL file `root.yaml` for bootstrapping Argo CD; its
-content is outside the scope of this document. Any other file or directory
+It reserves the OPTIONAL file `root.yaml` for bootstrapping the deploying
+system; its content is outside the scope of this document. Any other file or directory
 directly under `clusters/<cluster>/` has no meaning in the layout.
 
 The names `README.md`, `docs` and `apps` are reserved directly under
@@ -419,19 +439,19 @@ null [YAML], not an empty mapping.
 | `chart` | string | Name of a Helm chart in the repository `url`. |
 | `path` | string | Directory of the app's source (Section 8.2). |
 | `revision` | string | Chart version when `chart` is set; Git revision of `url` when `path` and `url` are set. MUST NOT be set when `url` is not set (Section 8.2). |
-| `project` | string | Argo CD project of the instance. |
 | `namespace` | string | Namespace the instance deploys into. |
-| `syncOptions` | sequence of strings | Argo CD sync options of the instance [ARGOCD]. |
-| `managedNamespaceMetadata` | mapping | Labels and annotations Argo CD sets on `namespace` [ARGOCD]. |
-| `ignoreDifferences` | sequence of mappings | Differences between the desired and the live state of the instance's resources that Argo CD ignores [ARGOCD]. |
 | `dependencies` | mapping | Instances the instance depends on (Section 8.5). |
 
 Except as Section 6.2 requires for the catalogue level, every field is
 OPTIONAL at a given level. The constraints below apply to the effective
-configuration (Section 10). `url`, `chart`, `path`, `revision`, `namespace`
-and `project`, when set in the effective configuration, MUST be
-non-empty. Keys of `app` other than those in the table have no meaning in
-the layout and are not read. A field of type string holds a YAML string: a
+configuration (Section 10). `url`, `chart`, `path`, `revision` and
+`namespace`, when set in the effective configuration, MUST be non-empty.
+
+A binding MAY define one key of `app`, named after the tool it binds to,
+such as `argocd` (Section 12). That key is read only by a deploying system
+the binding applies to, and changes nothing for any other. Keys of `app`
+other than those in the table and those a binding defines have no meaning
+in the layout and are not read. A field of type string holds a YAML string: a
 value YAML would read as a number, such as the chart version `1.10`, which
 it reads as the number 1.1, MUST be quoted (`revision: "1.10"`) [YAML].
 
@@ -441,8 +461,8 @@ Exactly one of `chart` and `path` MUST be set.
 
 A repository URL, in `url` and in `cluster.yaml` (Section 9), is written as
 follows: an OCI registry without a scheme (`<host>/<path>`); an HTTP(S) Helm
-chart repository with its scheme (`https://...`); a Git repository in any
-Git URL form that Argo CD accepts [ARGOCD].
+chart repository with its scheme (`https://...`); a Git repository in a Git
+URL form that the deploying system accepts.
 
 When `chart` is set, `url` and `revision` MUST be set, `url` MUST be a Helm
 chart repository or an OCI registry, and `revision` is the chart version.
@@ -498,7 +518,7 @@ A plain-manifests `.yaml` file, here or in an instance's `manifests/`
 `values.yaml` files of the levels apply to Helm sources only. For any other
 source type, they are not read.
 
-### 8.4. Namespace, Project and Names
+### 8.4. Namespace and Names
 
 When `namespace` is set, it is the Helm release namespace and the
 namespace of every namespaced resource that does not carry its own; a
@@ -506,20 +526,15 @@ resource that carries a namespace keeps it. When it is not set, the instance
 has no default namespace: every namespaced resource it deploys MUST carry
 its own namespace.
 
-`project` is OPTIONAL in the effective configuration. When it is not set,
-the layout assigns no project, and the system deploying the layout decides
-which project the instance belongs to.
+The layout assigns no Helm release name; the deploying system chooses it.
+The layout assigns no name to the deployment unit of an instance; the
+deploying system chooses it.
 
-The layout assigns no Helm release name; the system deploying the layout
-chooses it. The layout assigns no name to the Argo CD Application of an
-instance; the system deploying the layout chooses it.
+The Helm release name, as chosen by the deploying system, MUST be at most
+53 characters, Helm's release name limit.
 
-The name of an instance's Argo CD Application and the Helm release name, as
-chosen by the deploying system, MUST be at most 53 characters: 53 is Helm's
-release name limit, and keeps the name valid as an Argo CD tracking label
-value, which is limited to 63 characters.
-
-When such a name is built from `<cluster>`, `<env>`, `<app>` and
+When the Helm release name, or a name that a binding limits to 53
+characters (Section 12.1), is built from `<cluster>`, `<env>`, `<app>` and
 `<instance>` and exceeds 53 characters, it SHOULD be shortened as follows:
 take its first 44 characters, remove any trailing `-`, append `-`, then
 append the first 8 characters of the lowercase hexadecimal SHA-256 [RFC6234]
@@ -528,21 +543,6 @@ characters, and names that share their first 44 characters differ by their
 digest. For example, `prod-eu-west-1-production-kube-prometheus-stack-default`
 (55 characters) becomes `prod-eu-west-1-production-kube-prometheus-st-c3a6b83a`
 (53 characters).
-
-`syncOptions`, `managedNamespaceMetadata` and `ignoreDifferences` are
-passed to Argo CD as they are. Creating `namespace` is requested through
-`syncOptions` (`CreateNamespace=true`); the layout has no separate field for
-it. `managedNamespaceMetadata` has no effect unless `namespace` is set and
-`syncOptions` contains `CreateNamespace=true` [ARGOCD].
-
-Each entry of `ignoreDifferences` is an Argo CD ignore-differences entry: it
-selects resources of the instance and the fields of them that Argo CD leaves
-out when it compares their live state with their desired state, such as
-fields a controller writes after deployment or data the source generates
-anew at each rendering [ARGOCD]. It changes the comparison only: a sync still
-applies those fields unless `syncOptions` contains
-`RespectIgnoreDifferences=true`; the layout has no separate field for it
-[ARGOCD].
 
 ### 8.5. Dependencies
 
@@ -651,11 +651,8 @@ specific level sets. An app whose catalogue `app.yaml` sets `chart` becomes a
 sets `url` and `revision` to values valid for a `path` or to null (Section
 8.2).
 
-In particular, labels and annotations under `managedNamespaceMetadata`
-accumulate across levels, and one set to null at a level is removed, while
-`syncOptions` or `ignoreDifferences` set at a level replaces the whole
-sequence of the levels below it: its entries are never combined with the
-entries of another level.
+The key a binding defines (Section 8.1) combines across levels by the same
+rules.
 
 ### 10.3. Effective Helm values
 
@@ -667,8 +664,7 @@ is the base they all override.
 ### 10.4. Deployed content
 
 An instance deploys, to the cluster `<cluster>`, into the namespace of its
-effective configuration when one is set, and under its Argo CD project when
-one is set (Section 8.4):
+effective configuration when one is set (Section 8.4):
 
 - the app's source, rendered according to its type (Section 8.3), with the
   effective Helm values when it is a Helm chart;
@@ -678,9 +674,9 @@ one is set (Section 8.4):
 Its dependencies (Section 8.5) and documentation files (Section 11) are not
 part of what it deploys, and change nothing in it.
 
-The system deploying the layout chooses the Argo CD project when the
-effective configuration sets none, the name of the instance's Argo CD
-Application, and the Helm release name of a Helm source (Section 8.4).
+The deploying system chooses the name of the instance's deployment unit
+and the Helm release name of a Helm source (Section 8.4). A binding MAY
+place further requirements on how the instance is deployed (Section 12).
 
 ## 11. Documentation
 
@@ -708,8 +704,8 @@ hold a `README.md` and a `docs/` directory:
   files under it that those documents reference, such as images. Any other
   file under `docs/` is not read.
 - `clusters/<cluster>/BOOTSTRAP.md` is a CommonMark document that says how
-  Argo CD is bootstrapped from the cluster's directory, with its `root.yaml`
-  when it has one (Section 5).
+  the deploying system is bootstrapped from the cluster's directory, with its
+  `root.yaml` when it has one (Section 5).
 
 These are the documentation files. Each is OPTIONAL, read from the
 repository and at the revision Section 4 assigns to its place, and only to
@@ -743,7 +739,98 @@ and none adds to or overrides another, at the same level or at another.
 How documentation files are rendered or published is outside the scope of
 this document.
 
-## 12. Security Considerations
+## 12. Argo CD Binding
+
+This section is the binding of the layout to Argo CD [ARGOCD]. It applies to
+a deploying system that deploys the layout with Argo CD, and to no other.
+Such a system meets the requirements of the rest of this document and those
+of this section. A repository conforms to the layout whether or not it sets
+`argocd` (Section 12.3); a deploying system to which this section does not
+apply does not read it.
+
+### 12.1. Clusters and Applications
+
+The cluster `<cluster>` of an instance is the cluster Argo CD knows under
+that name.
+
+Each instance corresponds to one Argo CD Application, its deployment unit
+(Section 3). The deploying system chooses the name of the Application
+(Section 8.4), which MUST be at most 53 characters, the limit Section 8.4
+places on the Helm release name: Argo CD tracks the resources of an
+Application with a label whose value holds its name and is limited to 63
+characters [ARGOCD]. When the name is built from `<cluster>`, `<env>`,
+`<app>` and `<instance>` and exceeds 53 characters, it SHOULD be shortened
+as Section 8.4 describes.
+
+### 12.2. Repository URLs
+
+Argo CD reads a repository URL in the form Section 8.2 writes it, in `url`
+and in `cluster.yaml`: it recognises an OCI registry by the absence of a
+scheme, and an HTTP(S) Helm chart repository by its scheme. A Git repository
+URL MUST be in a Git URL form that Argo CD accepts [ARGOCD].
+
+### 12.3. The `argocd` Mapping
+
+`argocd` is the key of `app` that this binding defines (Section 8.1). It is
+a mapping:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `project` | string | Argo CD project of the instance. |
+| `syncOptions` | sequence of strings | Argo CD sync options of the instance [ARGOCD]. |
+| `managedNamespaceMetadata` | mapping | Labels and annotations Argo CD sets on `namespace` [ARGOCD]. |
+| `ignoreDifferences` | sequence of mappings | Differences between the desired and the live state of the instance's resources that Argo CD ignores [ARGOCD]. |
+
+Every field is OPTIONAL. `project`, when set in the effective
+configuration, MUST be non-empty. Keys of `argocd` other than those in the
+table have no meaning in the layout and are not read.
+
+```yaml
+app:
+  namespace: whoami
+  argocd:
+    project: default
+    syncOptions:
+      - CreateNamespace=true
+```
+
+`argocd` is a mapping, so it combines across levels key by key
+(Section 10.2): a level sets one of its fields without repeating the others,
+and `argocd: null` at a level removes it, with every field the less specific
+levels set in it. Labels and annotations under `managedNamespaceMetadata`
+accumulate across levels, and one set to null at a level is removed, while
+`syncOptions` or `ignoreDifferences` set at a level replaces the whole
+sequence of the levels below it: its entries are never combined with the
+entries of another level.
+
+When `project` is not set, the layout assigns no project, and the deploying
+system decides which project the instance belongs to.
+
+`syncOptions`, `managedNamespaceMetadata` and `ignoreDifferences` are
+passed to Argo CD as they are. Creating `namespace` is requested through
+`syncOptions` (`CreateNamespace=true`); the layout has no separate field for
+it. `managedNamespaceMetadata` has no effect unless `namespace` is set and
+`syncOptions` contains `CreateNamespace=true` [ARGOCD].
+
+Each entry of `ignoreDifferences` is an Argo CD ignore-differences entry: it
+selects resources of the instance and the fields of them that Argo CD leaves
+out when it compares their live state with their desired state, such as
+fields a controller writes after deployment or data the source generates
+anew at each rendering [ARGOCD]. It changes the comparison only: a sync still
+applies those fields unless `syncOptions` contains
+`RespectIgnoreDifferences=true`; the layout has no separate field for it
+[ARGOCD].
+
+### 12.4. Deployed Content
+
+The Application of an instance deploys the content Section 10.4 lists under
+the Argo CD project that `argocd.project` sets in the effective
+configuration, or, when it sets none, under the project the deploying
+system chooses (Section 12.3).
+
+## 13. Security Considerations
+
+### 13.1. The Layout
 
 The repo catalogue provides only what is common to every deployment of an
 app, and it may be public. Files under `apps/` and `lib/` MUST NOT contain
@@ -752,12 +839,11 @@ as hostnames, network ranges or capacity. Those belong to the repo
 platform, whose confidentiality is what the split exists for.
 
 The split protects confidentiality, not integrity. Through `app.yaml`
-(`url`, `chart`, `path`, `revision`, `project`, `namespace`, `syncOptions`,
-`managedNamespaceMetadata`, `ignoreDifferences`), `values.yaml`, the sources
-it holds under `apps/<app>/`, and the remote bases of its Kustomize sources,
-the repo catalogue decides what is deployed, into which namespace, under
-which Argo CD project, with which namespace labels, and which drift Argo CD
-does not report, on every cluster that has an instance of the app, except
+(`url`, `chart`, `path`, `revision`, `namespace`, and the key a binding
+defines), `values.yaml`, the sources it holds under `apps/<app>/`, and the
+remote bases of its Kustomize sources, the repo catalogue decides what is
+deployed, into which namespace, and whatever that key controls
+(Section 13.2), on every cluster that has an instance of the app, except
 where the repo platform overrides or removes it with null (Section 10.2).
 Write access to the repo catalogue at a revision a cluster reads
 (`repo.catalog.revision`) gives control of everything the repo platform does
@@ -784,12 +870,8 @@ levels can replace any catalogue value, `chart`, `path`, `url` and
 (Section 10.3). Nothing the repo catalogue sets, such as a namespace label
 enforcing a Pod Security level, binds the repo platform: a constraint that
 must hold whatever the repo platform says belongs outside the layout, for
-example in the Argo CD project or in an admission policy of the cluster.
-
-An `ignoreDifferences` entry hides from Argo CD every change to the fields it
-selects, including a change made in the cluster outside the layout; with
-`RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
-SHOULD select only the resources and fields that are expected to drift.
+example in the access controls of the deploying system or in an admission
+policy of the cluster.
 
 The documentation files of the repo catalogue, under `apps/` and at a
 layout root it does not share with the repo platform, are in the repository
@@ -799,17 +881,38 @@ cluster go in the documentation files of the repo platform (Section 11.1).
 
 Dependencies and documentation files change nothing that is deployed, but
 people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
-administrative access to the cluster that runs Argo CD: write access to the
-repository of the repo platform lets one change those steps, as it lets one
-change `root.yaml`.
+administrative access to the cluster that runs the deploying system: write
+access to the repository of the repo platform lets one change those steps,
+as it lets one change `root.yaml`.
 
-## 13. IANA Considerations
+### 13.2. The Argo CD Binding
+
+Through `argocd` (Section 12.3), the repo catalogue also decides under which
+Argo CD project an instance deploys, with which sync options and namespace
+labels, and which drift Argo CD does not report, on every cluster that has
+an instance of the app, except where the repo platform overrides or removes
+it with null (Section 10.2).
+
+Any level can name any Argo CD project: the boundary is what each project
+allows, not which project a level names. Argo CD restricts an Application to
+the source repositories, destinations and resource kinds its project allows
+[ARGOCD], whatever either repository says. A constraint that must hold
+whatever the repo catalogue and the repo platform say, such as the
+namespaces an app may deploy into, belongs in the projects, and a project
+SHOULD allow only what every instance that may name it is allowed to do.
+
+An `ignoreDifferences` entry hides from Argo CD every change to the fields it
+selects, including a change made in the cluster outside the layout; with
+`RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
+SHOULD select only the resources and fields that are expected to drift.
+
+## 14. IANA Considerations
 
 This document has no IANA actions.
 
-## 14. References
+## 15. References
 
-### 14.1. Normative References
+### 15.1. Normative References
 
 - **[ARGOCD]** Argo CD, "Argo CD Documentation",
   <https://argo-cd.readthedocs.io/en/stable/>.
@@ -836,7 +939,7 @@ This document has no IANA actions.
 - **[YAML]** "YAML Ain't Markup Language (YAML) Version 1.2",
   <https://yaml.org/spec/1.2.2/>.
 
-### 14.2. Informative References
+### 15.2. Informative References
 
 This document has no informative references.
 
@@ -854,8 +957,9 @@ holds five apps:
 - two Jsonnet sources sharing a library of `lib/` (`team-quotas` and
   `team-network-policies`).
 
-It has three envs and three clusters, one of which holds two envs and one
-of which pins the repo catalogue to a tag. On that cluster, the instance of
+Its `app.yaml` files set `argocd` (Section 12.3), since the repository is
+deployed with Argo CD. It has three envs and three clusters, one of which
+holds two envs and one of which pins the repo catalogue to a tag. On that cluster, the instance of
 `whoami` adds a HorizontalPodAutoscaler and a PodDisruptionBudget from its
 `manifests/`, and has Argo CD ignore the replica count the autoscaler sets
 on the app's Deployment. On the cluster
@@ -872,5 +976,6 @@ its `docs/`, and `BOOTSTRAP.md` says how Argo CD is bootstrapped from the
 cluster that runs it.
 
 [`charts/therealm-layout/`](charts/therealm-layout/) is a Helm chart that
-implements this layout for Argo CD; it is outside the scope of this
-document, except as a system deploying the layout (Sections 8.4, 10.4).
+implements this layout and its Argo CD binding; it is outside the scope of
+this document, except as a system deploying the layout with Argo CD
+(Sections 8.4, 10.4, 12).

@@ -57,8 +57,10 @@ spec:
       directory:
         recurse: {{ $manifestsRecurse }}
         include: {{ $manifestsInclude | quote }}
-  {{- $syncOptions := concat (dig "app" "syncOptions" (list) . | default (list)) $extraSyncOptions }}
-  {{- $namespaceMetadata := dig "app" "managedNamespaceMetadata" (dict) . }}
+  {{- /* `dig` fails on a null mapping along its path: `argocd: null` must read as empty. */}}
+  {{- $argocd := dig "app" "argocd" (dict) . | default (dict) }}
+  {{- $syncOptions := concat (dig "syncOptions" (list) $argocd | default (list)) $extraSyncOptions }}
+  {{- $namespaceMetadata := dig "managedNamespaceMetadata" (dict) $argocd }}
   {{- if or $syncOptions $namespaceMetadata }}
   syncPolicy:
     {{- with $syncOptions }}
@@ -70,7 +72,7 @@ spec:
       {{- toYaml . | nindent 6 }}
     {{- end }}
   {{- end }}
-  {{- with dig "app" "ignoreDifferences" (list) . }}
+  {{- with dig "ignoreDifferences" (list) $argocd }}
   ignoreDifferences:
     {{- toYaml . | nindent 4 }}
   {{- end }}

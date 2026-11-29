@@ -85,7 +85,7 @@ nested under goTemplate, so every merge child carries the same `values` map.
 {{- $_ := set $template "metadata" $metadata }}
 {{- $_ := set $template.spec "revisionHistoryLimit" $application.revisionHistoryLimit }}
 {{- with $application.defaultProject }}
-{{- $_ := set $template.spec "project" (printf "{{ dig \"app\" \"project\" \"\" . | default %s }}" (quote .)) }}
+{{- $_ := set $template.spec "project" (printf "{{ dig \"project\" \"\" (dig \"app\" \"argocd\" (dict) . | default (dict)) | default %s }}" (quote .)) }}
 {{- end }}
 {{- $syncPolicy := dict }}
 {{- with $application.syncPolicy.automated }}

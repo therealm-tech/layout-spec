@@ -4,7 +4,8 @@
 
 ApplicationSet deploying one cluster's instances from the catalogue and platform repositories.
 
-It implements version 1.0 of the layout specified in [`SPEC.md`](https://github.com/therealm-tech/layout-spec/blob/v1.0/SPEC.md).
+It implements version 1.0 of the layout specified in [`SPEC.md`](https://github.com/therealm-tech/layout-spec/blob/v1.0/SPEC.md),
+with its Argo CD binding (Section 12).
 
 ## Values
 
@@ -12,7 +13,7 @@ It implements version 1.0 of the layout specified in [`SPEC.md`](https://github.
 |-----|------|---------|-------------|
 | application | object | see the keys below | Each Application the ApplicationSet generates, one per instance. |
 | application.annotations | object | `{}` | Annotations of each Application. Values are ApplicationSet Go templates, with the same parameters as `application.name`. |
-| application.defaultProject | string | `nil` | Project of an Application whose `app.yaml` sets none. Unset → every app must set `app.project`. |
+| application.defaultProject | string | `nil` | Project of an Application whose effective `app.yaml` sets no `argocd.project`. Unset → every instance must set `app.argocd.project`. |
 | application.finalizers | list | `[]` | Finalizers of each Application, e.g. `resources-finalizer.argocd.argoproj.io` to delete its resources along with it. |
 | application.helm | object | see the keys below | Helm source of a chart app. |
 | application.helm.ignoreMissingValueFiles | bool | `true` | Skip the layout's `values.yaml` files that do not exist. Disabled, every level must provide one. |
@@ -32,7 +33,7 @@ It implements version 1.0 of the layout specified in [`SPEC.md`](https://github.
 | application.syncPolicy.retry.backoff.factor | int | `2` | Factor applied to the delay after each retry. |
 | application.syncPolicy.retry.backoff.maxDuration | string | `"5m"` | Maximum delay between two retries. |
 | application.syncPolicy.retry.limit | int | `10` | Maximum number of retries. |
-| application.syncPolicy.syncOptions | list | `[]` | Sync options added to the ones each `app.yaml` declares. |
+| application.syncPolicy.syncOptions | list | `[]` | Sync options added to the `argocd.syncOptions` of each effective `app.yaml`. |
 | applicationSet | object | see the keys below | The ApplicationSet this release renders. |
 | applicationSet.annotations | object | `{}` | Annotations of the ApplicationSet. |
 | applicationSet.finalizers | list | `[]` | Finalizers of the ApplicationSet. With `resources-finalizer.argocd.argoproj.io`, deleting the ApplicationSet keeps the Applications it generated when its effective `applicationsSync` policy forbids deletion (`create-only` or `create-update`; the ApplicationSet's own policy counts only when the controller allows the policy override): the controller removes their owner references before the ApplicationSet goes. This holds for a background cascading delete, `kubectl delete`'s default, not for a foreground one, the default of an Argo CD prune or cascading Application deletion. Under `sync` or `create-delete`, the Applications are deleted with the ApplicationSet. |

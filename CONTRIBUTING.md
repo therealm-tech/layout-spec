@@ -120,8 +120,10 @@ move with [`scripts/release.sh`](scripts/release.sh) only.
 
 - Commit subjects are imperative and lowercase, without a trailing period;
   `git log --oneline` is the reference.
-- A change to the layout updates [SPEC.md](SPEC.md), the chart and the
-  example together.
+- A change to the layout, or to its Argo CD binding, updates
+  [SPEC.md](SPEC.md), the chart and the example together. The chart
+  implements the binding, SPEC.md's Section 12; nothing specific to Argo CD
+  goes in the rest of SPEC.md.
 - CI is green before the change lands.
 
 ## Releasing
