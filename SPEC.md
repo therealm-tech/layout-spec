@@ -130,8 +130,8 @@ shown here.
   document, to a deploying system that deploys the layout with a given tool,
   and the binding file that only such a system reads (Section 10.5).
 
-- **Binding file**: The file a binding defines at each level, next to
-  `app.yaml` (Section 10.5).
+- **Binding file**: The file a binding defines at each level, in the
+  directory of the level (Section 10.5).
 
 - **Cluster**: A Kubernetes cluster known to the deploying system,
   identified by its name `<cluster>`, which is the name the deploying system
@@ -487,8 +487,9 @@ When `path` and `url` are set, `url` MUST be a Git repository, `path` is
 relative to its root, and `revision` MUST be set.
 
 When `url` is set, `revision` selects the revision of the app's source
-only. Every level file listed in Section 10.1 is read at the revision
-Section 4 assigns to it, whatever `revision` is.
+only. Every level file listed in Section 10.1, and every binding file
+(Section 10.5), is read at the revision Section 4 assigns to it, whatever
+`revision` is.
 
 ### 8.3. Source type
 
@@ -679,7 +680,9 @@ part of what it deploys, and change nothing in it.
 
 The deploying system chooses the name of the instance's deployment unit
 and the Helm release name of a Helm source (Section 8.4). A binding MAY
-place further requirements on how the instance is deployed (Section 12).
+place further requirements on how the instance is deployed, and MAY add to
+what it deploys objects that the deploying system creates for it, such as
+its namespace and the metadata of that namespace (Section 12.4).
 
 The deploying system MAY resolve the layout ahead of deployment, with a
 tool of its own, and deploy the result. What this document specifies is
@@ -687,12 +690,22 @@ what each instance deploys, not how the deploying system arrives at it.
 
 ### 10.5. Binding Files
 
-A binding MAY define one binding file, named after the binding:
-`<binding>.yaml`. Its name MUST NOT be `app.yaml` or `values.yaml`. It is
-read at each of the four levels of Section 10.1, from the directory that
-holds the `app.yaml` of the level, in the repository and at the revision
-Section 4 assigns to that level. Only a deploying system the binding applies
-to reads it; for any other, it has no meaning in the layout.
+The bindings are those this document defines: Section 12 is the only one,
+and its binding file is `argocd.yaml`. Any other file in the directory of a
+level that this document does not specify has no meaning in the layout
+(Section 1).
+
+A binding defines one binding file, named after the binding:
+`<binding>.yaml`. It is read at each of the four levels of Section 10.1,
+from the directory of the level, whether or not that directory holds an
+`app.yaml`, in the repository and at the revision Section 4 assigns to that
+level. Only a deploying system the binding applies to deploys anything from
+it.
+
+The requirements this document places on a binding file, in this section and
+in its binding, apply to every repository that holds one, whatever system
+deploys it: whether a repository conforms does not depend on the system
+that deploys it.
 
 A binding file is a YAML [YAML] document whose only root key is the name of
 its binding. It MUST NOT contain any other root key. A missing file, an
@@ -776,8 +789,10 @@ This section is the binding of the layout to Argo CD [ARGOCD]. It applies to
 a deploying system that deploys the layout with Argo CD, and to no other.
 Such a system meets the requirements of the rest of this document and those
 of this section. A repository conforms to the layout whether or not it
-holds `argocd.yaml` files (Section 12.3); a deploying system to which this
-section does not apply does not read them.
+holds `argocd.yaml` files (Section 12.3); one that holds them meets the
+requirements Section 12.3 places on them, whatever system deploys it
+(Section 10.5). A deploying system to which this section does not apply
+deploys nothing from them.
 
 ### 12.1. Clusters and Applications
 
@@ -867,7 +882,10 @@ applies those fields unless `syncOptions` contains
 The Application of an instance deploys the content Section 10.4 lists under
 the Argo CD project that its effective `argocd` configuration sets, or, when
 it sets none, under the project the deploying system chooses
-(Section 12.3).
+(Section 12.3). When the effective configuration sets `namespace` and the
+effective `syncOptions` contains `CreateNamespace=true`, it also creates that
+namespace if it does not exist, with the labels and annotations of the
+effective `managedNamespaceMetadata`.
 
 ## 13. Security Considerations
 
@@ -885,7 +903,8 @@ binding files (Section 10.5), the sources it holds under `apps/<app>/`, and
 the remote bases of its Kustomize sources, the repo catalogue decides what
 is deployed, into which namespace, and whatever its binding files control
 (Section 13.2), on every cluster that has an instance of the app, except
-where the repo platform overrides or removes it with null (Section 10.2).
+where the repo platform overrides or removes it with null (Sections 10.2,
+10.5).
 Write access to the repo catalogue at a revision a cluster reads
 (`repo.catalog.revision`) gives control of everything the repo platform does
 not override, on every cluster that has an instance of the app. A source,
@@ -932,7 +951,7 @@ Through its `argocd.yaml` files (Section 12.3), the repo catalogue decides under
 Argo CD project an instance deploys, with which sync options and namespace
 labels, and which drift Argo CD does not report, on every cluster that has
 an instance of the app, except where the repo platform overrides or removes
-it with null (Section 10.2).
+it with null (Section 10.5).
 
 Any level can name any Argo CD project: the boundary is what each project
 allows, not which project a level names. Argo CD restricts an Application to
