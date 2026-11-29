@@ -133,8 +133,8 @@ shown here.
   `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
 
 - **Documentation file**: A `README.md`, a `BOOTSTRAP.md` or a file of a
-  `docs/` directory that documents an app, an env, a cluster, an env on a
-  cluster, a level or an instance, and changes nothing that is deployed
+  `docs/` directory that documents a role, an app, an env, a cluster, an env
+  on a cluster, a level or an instance, and changes nothing that is deployed
   (Section 11).
 
 - **Effective configuration**: The `app` mapping that results from combining
@@ -167,6 +167,8 @@ The repo catalogue provides, under its layout root:
 ```text
 apps/
 lib/
+README.md     OPTIONAL  documentation of the repo catalogue (Section 11)
+docs/         OPTIONAL  documentation of the repo catalogue (Section 11)
 ```
 
 The repo platform provides, under its layout root:
@@ -174,15 +176,20 @@ The repo platform provides, under its layout root:
 ```text
 envs/
 clusters/
+README.md     OPTIONAL  documentation of the repo platform (Section 11)
+docs/         OPTIONAL  documentation of the repo platform (Section 11)
 ```
+
+When both roles share a layout root, its `README.md` and `docs/` document
+both.
 
 Each cluster states in its `cluster.yaml` (Section 9) which repo catalogue
 and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
-- `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, `apps/<app>/README.md`
-  and `apps/<app>/docs/` are read from the repo catalogue at
-  `repo.catalog.revision`;
+- `apps/<app>/app.yaml`, `apps/<app>/values.yaml` and the documentation
+  files of the repo catalogue (Section 11.1) are read from the repo
+  catalogue at `repo.catalog.revision`;
 - the app's source is read at its effective revision (Section 8.2). A
   source held by the repo catalogue is therefore always read at
   `repo.catalog.revision`, the same revision as the catalogue level files.
@@ -191,7 +198,8 @@ that cluster:
   (Sections 6.5, 6.6), is read with it, and so are the shared libraries of
   `lib/` that a source `apps/<app>/jsonnet` imports (Section 6.7);
 - every file under `envs/` and `clusters/`, except
-  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, is
+  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, and
+  the `README.md` and `docs/` at the layout root of the repo platform, are
   read from the repo platform at `repo.platform.revision`.
 
 ## 5. Names
@@ -581,7 +589,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, `apps/<app>/README.md`, `apps/<app>/docs/`, every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read. REQUIRED. |
@@ -675,6 +683,8 @@ hold a `README.md` and a `docs/` directory:
 
 | Place | Documents | Repository |
 |---|---|---|
+| the layout root of the repo catalogue | the catalogue as a whole | repo catalogue |
+| the layout root of the repo platform | the platform as a whole | repo platform |
 | `apps/<app>/` | the app, whatever its instances | repo catalogue |
 | `envs/<env>/` | the env | repo platform |
 | `envs/<env>/apps/<app>/` | the env level of the app | repo platform |
@@ -770,10 +780,11 @@ selects, including a change made in the cluster outside the layout; with
 `RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
 SHOULD select only the resources and fields that are expected to drift.
 
-`apps/<app>/README.md` and `apps/<app>/docs/` are under `apps/` like any
-other file: the facts specific to an env or a cluster that the first
-paragraph of this section keeps out of the repo catalogue go in the
-documentation files of the repo platform (Section 11.1).
+The documentation files of the repo catalogue, at its layout root and under
+`apps/`, are in the repository that may be public, and the first paragraph
+of this section applies to them as to the files under `apps/` and `lib/`:
+facts specific to an env or a cluster go in the documentation files of the
+repo platform (Section 11.1).
 
 Dependencies and documentation files change nothing that is deployed, but
 people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
@@ -841,10 +852,11 @@ catalogue's `app.yaml` of `argocd`, which the instance declares anew; in the
 `dev` env, `whoami` removes a namespace label of the catalogue with a null.
 
 `team-network-policies` depends on `team-quotas`, whose namespaces its
-policies select. Documentation files describe two apps, the `dev` env, the
-production cluster, the `staging` env on `nonprod-1` and the production
-instance of `whoami`; `whoami` has a troubleshooting page under its
-`docs/`, and `BOOTSTRAP.md` says how Argo CD is bootstrapped from the
+policies select. The `README.md` and `docs/` at its layout root document
+the repository as a whole. Other documentation files describe two apps, the
+`dev` env, the production cluster, the `staging` env on `nonprod-1` and the
+production instance of `whoami`; `whoami` has a troubleshooting page under
+its `docs/`, and `BOOTSTRAP.md` says how Argo CD is bootstrapped from the
 cluster that runs it.
 
 [`charts/therealm-layout/`](charts/therealm-layout/) is a Helm chart that
