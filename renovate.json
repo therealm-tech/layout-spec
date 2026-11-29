@@ -82,10 +82,10 @@
       "groupName": "mise tools (minor and patch)"
     },
     {
-      "description": "The chart's own version (Chart.yaml, the targetRevision in example/clusters/mgmt-1/root.yaml, the --version in README.md) moves only with scripts/release.sh",
+      "description": "The chart's own version (Chart.yaml, the targetRevision in examples/argocd/clusters/mgmt-1/root.yaml, the --version in README.md) moves only with scripts/release.sh",
       "matchPackageNames": [
-        "therealm-layout",
-        "**/therealm-layout"
+        "therealm-layout-argocd",
+        "**/therealm-layout-argocd"
       ],
       "enabled": false
     }

@@ -2,13 +2,13 @@
 set -euo pipefail
 
 spec=SPEC.md
-chart_dir=charts/therealm-layout
+chart_dir=charts/therealm-layout-argocd
 chart_yaml=$chart_dir/Chart.yaml
 chart_readme=$chart_dir/README.md
 chart_readme_tmpl=$chart_dir/README.md.gotmpl
-root_yaml=example/clusters/mgmt-1/root.yaml
+root_yaml=examples/argocd/clusters/mgmt-1/root.yaml
 readme=README.md
-chart_ref=oci://ghcr.io/therealm-tech/charts/therealm-layout
+chart_ref=oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd
 
 usage() {
 	cat <<EOF
@@ -16,7 +16,7 @@ Usage: task release -- [--dry-run] <spec-version>
        task release -- --chart [--dry-run] <chart-version>
        scripts/release.sh [--chart] [--dry-run] <version>
 
-Cut a release of the specification or, with --chart, of the therealm-layout
+Cut a release of the specification or, with --chart, of the therealm-layout-argocd
 chart: set its version, regenerate what derives from it, commit, tag, then ask
 before pushing.
 

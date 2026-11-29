@@ -4,9 +4,13 @@
 
 [SPEC.md](SPEC.md) defines the layout: which files exist, what they mean and
 how the levels of an instance combine. It is normative; the rest of the
-repository implements or illustrates it.
+repository implements or illustrates it. The layout does not depend on the
+system that deploys it; SPEC.md's Section 12, the Argo CD binding, holds what
+a system that deploys it with Argo CD must also do, and the `argocd.yaml`
+files that only such a system reads, one per level next to `app.yaml`.
 
-[`charts/therealm-layout`](charts/therealm-layout) implements it for Argo CD.
+[`charts/therealm-layout-argocd`](charts/therealm-layout-argocd) implements the layout and
+its Argo CD binding.
 A release of the chart covers one cluster and renders a single
 `ApplicationSet`. Argo CD's ApplicationSet controller then reads the repo
 catalogue and the repo platform with git generators and generates one
@@ -14,7 +18,7 @@ catalogue and the repo platform with git generators and generates one
 
 ```mermaid
 flowchart LR
-  registry[("ghcr.io/therealm-tech/charts<br/>therealm-layout")]
+  registry[("ghcr.io/therealm-tech/charts<br/>therealm-layout-argocd")]
   catalog[("repo catalogue<br/>apps/, lib/")]
   platform[("repo platform<br/>envs/, clusters/")]
   target["cluster, named by its Argo CD cluster Secret"]
@@ -34,8 +38,8 @@ flowchart LR
   app -->|"deploys to"| target
 ```
 
-[`example/`](example/) is a repository following the layout, with both roles
-held by one repository. It is what the chart is rendered against, and what
+[`examples/argocd/`](examples/argocd/) is a repository following the layout and
+deployed with Argo CD, with both roles held by one repository. It is what the chart is rendered against, and what
 [SPEC.md's Appendix A](SPEC.md#appendix-a-worked-example) describes.
 
 [`trlctl`](https://github.com/therealm-tech/trlctl), which scaffolds and
@@ -44,17 +48,17 @@ repository.
 
 ## Components
 
-- **[`templates/application-set.yaml`](charts/therealm-layout/templates/application-set.yaml)**
+- **[`templates/application-set.yaml`](charts/therealm-layout-argocd/templates/application-set.yaml)**
   builds the `ApplicationSet`: its generators, from `cluster`, `repo.catalog`
   and `repo.platform`, and its template, from the `application` values. It
   owns everything decided at Helm render time.
-- **[`files/template.yaml`](charts/therealm-layout/files/template.yaml)** is
+- **[`files/template.yaml`](charts/therealm-layout-argocd/files/template.yaml)** is
   the static part of the `ApplicationSet` template: the fields every
   `Application` has, whatever its effective `app.yaml`.
-- **[`files/template-patch.yaml`](charts/therealm-layout/files/template-patch.yaml)**
+- **[`files/template-patch.yaml`](charts/therealm-layout-argocd/files/template-patch.yaml)**
   is the `templatePatch`: every field that depends on the effective
   `app.yaml`, which Argo CD renders once per instance.
-- **[`templates/_helpers.tpl`](charts/therealm-layout/templates/_helpers.tpl)**
+- **[`templates/_helpers.tpl`](charts/therealm-layout-argocd/templates/_helpers.tpl)**
   writes the ApplicationSet expressions the other two need: the shortened
   names of SPEC.md Section 8.4, and the chart values declared as literals at
   the top of the patch.
@@ -62,7 +66,7 @@ repository.
   instance: one root `Application` per cluster it manages, each rendering the
   chart from the registry. The specification reserves the name and leaves its
   content to the deploying system; the example's
-  [`root.yaml`](example/clusters/mgmt-1/root.yaml) is one.
+  [`root.yaml`](examples/argocd/clusters/mgmt-1/root.yaml) is one.
 
 ## Data flow
 
@@ -76,11 +80,13 @@ flowchart TB
   catalogue["git files<br/>apps/APP/app.yaml<br/>repo catalogue"]
   env["git files<br/>envs/ENV/apps/APP/app.yaml<br/>repo platform"]
   clusterApp["git files<br/>clusters/CLUSTER/apps/APP/app.yaml<br/>repo platform"]
+  argocdFiles["git files, one per level<br/>argocd.yaml, catalogue to instance<br/>repo catalogue, repo platform"]
   matrix -->|"first child: one parameter set per instance"| instances
   matrix -->|"second child: rendered once per instance"| merge
   merge -->|"base"| catalogue
   merge -->|"overrides the base"| env
   merge -->|"overrides both"| clusterApp
+  merge -->|"then, least to most specific"| argocdFiles
 ```
 
 - **Instances.** The first matrix child lists every instance `app.yaml` of
@@ -103,6 +109,13 @@ flowchart TB
   the catalogue's `lib/` as its Jsonnet library path, and `lib/` among the
   `argocd.argoproj.io/manifest-generate-paths` of its `Application`, so a
   commit to a shared library refreshes the apps that can import it.
+- **`argocd.yaml` levels.** The merge child also reads the `argocd.yaml` of
+  each of the four levels, the instance's included, after the `app.yaml`
+  files. They yield the `argocd` parameter, which no `app.yaml` holds, so the
+  two files combine independently, as SPEC.md Section 10.5 requires. The
+  project, the sync options, the namespace metadata and the ignored
+  differences come from it; the patch reads it as an empty mapping when no
+  level sets it or a level sets it to null.
 - **Instance manifests.** A last source points at the instance directory of
   the repo platform, filtered to its `manifests/` by `application.manifests`.
 
@@ -152,8 +165,8 @@ flowchart TB
 - Every generated `Application` deploys to the release's cluster: no content
   of either repository may change its destination cluster.
 - The default `Application` and Helm release names follow SPEC.md
-  Section 8.4: at most `names.maxLength` characters, shortened with a SHA-256
-  suffix past it.
+  Sections 8.4 and 12.1: at most `names.maxLength` characters, shortened with
+  a SHA-256 suffix past it.
 
 ## Limitations
 

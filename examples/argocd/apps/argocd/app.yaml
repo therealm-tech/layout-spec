@@ -1,0 +1,5 @@
+app:
+  url: ghcr.io/argoproj/argo-helm
+  chart: argo-cd
+  revision: 10.11.6
+  namespace: argocd
