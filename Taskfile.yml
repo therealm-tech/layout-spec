@@ -26,7 +26,7 @@ tasks:
     desc: Render the chart against every cluster of the example
     vars:
       CLUSTERS:
-        sh: ls example/clusters
+        sh: ls examples/argocd/clusters
     cmds:
       - for:
           var: CLUSTERS
@@ -41,9 +41,9 @@ tasks:
         - CLUSTER
     cmds:
       - >-
-        helm template "root-{{.CLUSTER}}" charts/therealm-layout
+        helm template "root-{{.CLUSTER}}" charts/therealm-layout-argocd
         --namespace argocd
-        -f "example/clusters/{{.CLUSTER}}/cluster.yaml"
+        -f "examples/argocd/clusters/{{.CLUSTER}}/cluster.yaml"
         --set "cluster={{.CLUSTER}}"
 
   release:

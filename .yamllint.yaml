@@ -6,7 +6,7 @@ rules:
   document-start:
     present: false
     ignore:
-      - example/clusters/*/root.yaml
+      - examples/argocd/clusters/*/root.yaml
   # yaml-conventions: block style only. `non-empty` still allows `{}` / `[]`.
   braces:
     forbid: non-empty

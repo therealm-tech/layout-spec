@@ -988,7 +988,7 @@ This document has no informative references.
 
 This appendix is informative.
 
-[`example/`](example/) is a repository following this layout, with the repo
+[`examples/argocd/`](examples/argocd/) is a repository following this layout, with the repo
 catalogue and the repo platform held by the same repository. Its catalogue
 holds five apps:
 
@@ -1017,7 +1017,7 @@ production instance of `whoami`; `whoami` has a troubleshooting page under
 its `docs/`, and `BOOTSTRAP.md` says how Argo CD is bootstrapped from the
 cluster that runs it.
 
-[`charts/therealm-layout/`](charts/therealm-layout/) is a Helm chart that
+[`charts/therealm-layout-argocd/`](charts/therealm-layout-argocd/) is a Helm chart that
 implements this layout and its Argo CD binding; it is outside the scope of
 this document, except as a system deploying the layout with Argo CD
 (Sections 8.4, 10.4, 12).

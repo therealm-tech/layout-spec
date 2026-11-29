@@ -9,7 +9,7 @@ system that deploys it; SPEC.md's Section 12, the Argo CD binding, holds what
 a system that deploys it with Argo CD must also do, and the `argocd.yaml`
 files that only such a system reads, one per level next to `app.yaml`.
 
-[`charts/therealm-layout`](charts/therealm-layout) implements the layout and
+[`charts/therealm-layout-argocd`](charts/therealm-layout-argocd) implements the layout and
 its Argo CD binding.
 A release of the chart covers one cluster and renders a single
 `ApplicationSet`. Argo CD's ApplicationSet controller then reads the repo
@@ -18,7 +18,7 @@ catalogue and the repo platform with git generators and generates one
 
 ```mermaid
 flowchart LR
-  registry[("ghcr.io/therealm-tech/charts<br/>therealm-layout")]
+  registry[("ghcr.io/therealm-tech/charts<br/>therealm-layout-argocd")]
   catalog[("repo catalogue<br/>apps/, lib/")]
   platform[("repo platform<br/>envs/, clusters/")]
   target["cluster, named by its Argo CD cluster Secret"]
@@ -38,8 +38,8 @@ flowchart LR
   app -->|"deploys to"| target
 ```
 
-[`example/`](example/) is a repository following the layout, with both roles
-held by one repository. It is what the chart is rendered against, and what
+[`examples/argocd/`](examples/argocd/) is a repository following the layout and
+deployed with Argo CD, with both roles held by one repository. It is what the chart is rendered against, and what
 [SPEC.md's Appendix A](SPEC.md#appendix-a-worked-example) describes.
 
 [`trlctl`](https://github.com/therealm-tech/trlctl), which scaffolds and
@@ -48,17 +48,17 @@ repository.
 
 ## Components
 
-- **[`templates/application-set.yaml`](charts/therealm-layout/templates/application-set.yaml)**
+- **[`templates/application-set.yaml`](charts/therealm-layout-argocd/templates/application-set.yaml)**
   builds the `ApplicationSet`: its generators, from `cluster`, `repo.catalog`
   and `repo.platform`, and its template, from the `application` values. It
   owns everything decided at Helm render time.
-- **[`files/template.yaml`](charts/therealm-layout/files/template.yaml)** is
+- **[`files/template.yaml`](charts/therealm-layout-argocd/files/template.yaml)** is
   the static part of the `ApplicationSet` template: the fields every
   `Application` has, whatever its effective `app.yaml`.
-- **[`files/template-patch.yaml`](charts/therealm-layout/files/template-patch.yaml)**
+- **[`files/template-patch.yaml`](charts/therealm-layout-argocd/files/template-patch.yaml)**
   is the `templatePatch`: every field that depends on the effective
   `app.yaml`, which Argo CD renders once per instance.
-- **[`templates/_helpers.tpl`](charts/therealm-layout/templates/_helpers.tpl)**
+- **[`templates/_helpers.tpl`](charts/therealm-layout-argocd/templates/_helpers.tpl)**
   writes the ApplicationSet expressions the other two need: the shortened
   names of SPEC.md Section 8.4, and the chart values declared as literals at
   the top of the patch.
@@ -66,7 +66,7 @@ repository.
   instance: one root `Application` per cluster it manages, each rendering the
   chart from the registry. The specification reserves the name and leaves its
   content to the deploying system; the example's
-  [`root.yaml`](example/clusters/mgmt-1/root.yaml) is one.
+  [`root.yaml`](examples/argocd/clusters/mgmt-1/root.yaml) is one.
 
 ## Data flow
 

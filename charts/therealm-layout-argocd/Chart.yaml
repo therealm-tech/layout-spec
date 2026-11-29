@@ -1,5 +1,5 @@
 apiVersion: v2
-name: therealm-layout
+name: therealm-layout-argocd
 description: ApplicationSet deploying one cluster's instances from the catalogue and platform repositories.
 type: application
 version: 1.0.0

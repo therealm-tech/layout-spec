@@ -46,7 +46,7 @@ runs with the pre-commit hooks. Render every cluster:
 task test
 ```
 
-Render a single cluster, named after its directory under `example/clusters/`:
+Render a single cluster, named after its directory under `examples/argocd/clusters/`:
 
 ```bash
 task render CLUSTER=mgmt-1
@@ -76,7 +76,7 @@ Those whose failure needs explaining:
 | `yamllint` | YAML style, per [`.yamllint.yaml`](.yamllint.yaml) | fix the file |
 | `no-co-authors` | no `Co-Authored-By:` or `Generated with` line in a commit message; `--all-files` skips it | rewrite the message |
 | `jsonnet-format`, `mise-fmt` | Jsonnet and `mise.toml` formatting | fixes itself; re-run |
-| `helm-lint` | `charts/therealm-layout`, with `values-lint.yaml` | fix the chart |
+| `helm-lint` | `charts/therealm-layout-argocd`, with `values-lint.yaml` | fix the chart |
 | `helm-lint-whoami` | the example's `whoami` chart | fix the chart |
 | `helm-docs` | the chart's `README.md` matches its `values.yaml` | fixes itself; commit the regenerated README |
 | `trivy-chart` | Kubernetes misconfigurations in the rendered chart | fix the chart |
@@ -92,7 +92,7 @@ failure somewhere slower.
 | Workflow | Purpose | Reproduce locally |
 | --- | --- | --- |
 | [`quality.yaml`](.github/workflows/quality.yaml) | quality gate: the `lint` and `test` jobs | `task lint`, `task test` |
-| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `chart-*` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout`; the push and the attestation have no local equivalent |
+| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `chart-*` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout-argocd`; the push and the attestation have no local equivalent |
 | [`scorecard.yaml`](.github/workflows/scorecard.yaml) | grades the repository's supply-chain practices with [OpenSSF Scorecard](https://scorecard.dev), for the README badge and code scanning | — |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | runs Renovate, daily and on demand | no local equivalent; a manual run with `dryRun` logs what it would do |
 
@@ -150,7 +150,7 @@ task release -- 1.1
 
 It sets the `Version` row of [SPEC.md](SPEC.md)'s header, moves the version
 the chart's README says it implements, in
-[`README.md.gotmpl`](charts/therealm-layout/README.md.gotmpl), then regenerates
+[`README.md.gotmpl`](charts/therealm-layout-argocd/README.md.gotmpl), then regenerates
 that README with `helm-docs`: a change to the layout updates the chart in the
 same change, so the chart on `main` implements the specification on `main`. It
 commits `release spec <version>` and tags `v<version>`. Pushing the tag is the
@@ -170,18 +170,18 @@ task release -- --chart --dry-run 0.2.0
 task release -- --chart 0.2.0
 ```
 
-It sets `version` in [`Chart.yaml`](charts/therealm-layout/Chart.yaml) and
+It sets `version` in [`Chart.yaml`](charts/therealm-layout-argocd/Chart.yaml) and
 regenerates the chart's README with `helm-docs`. A stable release also moves
 the chart's `targetRevision` in
-[`example/clusters/mgmt-1/root.yaml`](example/clusters/mgmt-1/root.yaml) and
+[`examples/argocd/clusters/mgmt-1/root.yaml`](examples/argocd/clusters/mgmt-1/root.yaml) and
 the `--version` of the registry command in [README.md](README.md); a
 pre-release leaves them on the last stable version. It then commits
 `release chart <version>` and tags `chart-<version>`.
 
 Pushing the tag runs `chart.yaml`, which publishes
-`oci://ghcr.io/therealm-tech/charts/therealm-layout:<version>`, then attests
+`oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd:<version>`, then attests
 its build provenance with [`actions/attest`](https://github.com/actions/attest)
 and pushes the attestation to GHCR beside the chart. A chart release has no
 GitHub release page. GHCR creates a package private: the
-`therealm-layout` package is set to public in its package settings, so that
+`therealm-layout-argocd` package is set to public in its package settings, so that
 Helm and Argo CD pull it without credentials.

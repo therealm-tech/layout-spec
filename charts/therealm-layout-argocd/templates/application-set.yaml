@@ -5,8 +5,8 @@
 {{- $catalogRevision := required "repo.catalog.revision is required" $catalog.revision | toString }}
 {{- $platformURL := required "repo.platform.url is required" $platform.url }}
 {{- $platformRevision := required "repo.platform.revision is required" $platform.revision | toString }}
-{{- $catalogPath := include "therealm-layout.prefix" $catalog.path }}
-{{- $platformPath := include "therealm-layout.prefix" $platform.path }}
+{{- $catalogPath := include "therealm-layout-argocd.prefix" $catalog.path }}
+{{- $platformPath := include "therealm-layout-argocd.prefix" $platform.path }}
 {{- $platformDepth := 0 }}
 {{- with trimAll "/" (default "" $platform.path) }}
 {{- $platformDepth = len (splitList "/" .) }}
@@ -79,11 +79,11 @@ nested under goTemplate, so every merge child carries the same `values` map.
 {{- $template := .Files.Get "files/template.yaml" | fromYaml }}
 {{- $name := $application.name }}
 {{- if not $name }}
-{{- $name = include "therealm-layout.shortName" (dict "args" "\"%s-%s-%s-%s\" .values.cluster .values.env .values.app .values.instance" "max" .Values.names.maxLength) }}
+{{- $name = include "therealm-layout-argocd.shortName" (dict "args" "\"%s-%s-%s-%s\" .values.cluster .values.env .values.app .values.instance" "max" .Values.names.maxLength) }}
 {{- end }}
 {{- $releaseName := $application.helm.releaseName }}
 {{- if not $releaseName }}
-{{- $releaseName = include "therealm-layout.shortName" (dict "args" "\"%s\" .values.app" "max" .Values.names.maxLength) }}
+{{- $releaseName = include "therealm-layout-argocd.shortName" (dict "args" "\"%s\" .values.app" "max" .Values.names.maxLength) }}
 {{- end }}
 {{- $metadata := dict "name" $name }}
 {{- with $application.labels }}
@@ -114,7 +114,7 @@ nested under goTemplate, so every merge child carries the same `values` map.
 {{- with $syncPolicy }}
 {{- $_ := set $template.spec "syncPolicy" . }}
 {{- end }}
-{{- $patchHeader := include "therealm-layout.patchHeader" (dict
+{{- $patchHeader := include "therealm-layout-argocd.patchHeader" (dict
   "catalogURL" $catalogURL
   "catalogRevision" $catalogRevision
   "catalogPath" $catalogPath

@@ -58,7 +58,7 @@ repos:
       - id: jsonnet-lint
         args:
           - -J
-          - example/lib
+          - examples/argocd/lib
 
   - repo: local
     hooks:
@@ -77,17 +77,17 @@ repos:
         files: ^mise\.toml$
         pass_filenames: false
       - id: helm-lint
-        name: helm lint (therealm-layout)
-        entry: helm lint --strict charts/therealm-layout -f charts/therealm-layout/values-lint.yaml
+        name: helm lint (therealm-layout-argocd)
+        entry: helm lint --strict charts/therealm-layout-argocd -f charts/therealm-layout-argocd/values-lint.yaml
         language: system
         pass_filenames: false
-        files: ^charts/therealm-layout/
+        files: ^charts/therealm-layout-argocd/
       - id: helm-lint-whoami
         name: helm lint (example whoami)
-        entry: helm lint --strict example/apps/whoami/charts/whoami
+        entry: helm lint --strict examples/argocd/apps/whoami/charts/whoami
         language: system
         pass_filenames: false
-        files: ^example/apps/whoami/charts/whoami/
+        files: ^examples/argocd/apps/whoami/charts/whoami/
       - id: helm-docs
         name: helm-docs
         entry: helm-docs --chart-search-root charts
@@ -95,8 +95,8 @@ repos:
         pass_filenames: false
         files: ^charts/
       - id: trivy-chart
-        name: trivy config (therealm-layout)
-        entry: trivy config --exit-code 1 --helm-values charts/therealm-layout/values-lint.yaml charts/therealm-layout
+        name: trivy config (therealm-layout-argocd)
+        entry: trivy config --exit-code 1 --helm-values charts/therealm-layout-argocd/values-lint.yaml charts/therealm-layout-argocd
         language: system
         pass_filenames: false
-        files: ^charts/therealm-layout/
+        files: ^charts/therealm-layout-argocd/
