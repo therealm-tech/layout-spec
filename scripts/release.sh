@@ -27,11 +27,12 @@ v<spec-version>. Pushing the tag is the release; nothing else is published.
 
 Chart release: <chart-version> is X.Y.Z, or X.Y.Z-rcN for a pre-release. The
 script sets the version in ${chart_yaml}, regenerates its README and tags
-chart-<chart-version>. Pushing the tag is what publishes the chart to
-${chart_ref%/*}. A stable release also moves every committed
-reference to the chart version: the targetRevision of the root Applications in
-${root_yaml}, and the --version of the helm command in
-${readme}. A pre-release leaves them on the last stable version.
+<chart>-<chart-version>, <chart> being the name in ${chart_yaml}. Pushing
+the tag is what publishes the chart to ${chart_ref%/*}. A stable
+release also moves every committed reference to the chart version: the
+targetRevision of the root Applications in ${root_yaml}, and the
+--version of the helm command in ${readme}. A pre-release leaves them
+on the last stable version.
 
 When the file already holds <version>, there is nothing to commit: HEAD is
 tagged, once the other references are checked to match.
@@ -133,7 +134,7 @@ done
 
 if $chart; then
 	[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc[1-9][0-9]*)?$ ]] ||
-		die "'$version' is not X.Y.Z or X.Y.Z-rcN; pass the bare version, without 'v' or 'chart-'"
+		die "'$version' is not X.Y.Z or X.Y.Z-rcN; pass the bare version, without 'v' or the chart name"
 	case $version in
 	*-*)
 		stable=false
@@ -144,7 +145,6 @@ if $chart; then
 		kind=stable
 		;;
 	esac
-	tag=chart-$version
 	subject="release chart $version"
 	file=$chart_yaml
 else
@@ -160,6 +160,14 @@ fi
 
 toplevel=$(git rev-parse --show-toplevel)
 cd "$toplevel"
+
+if $chart; then
+	# chart.yaml finds the chart to publish from the name in the tag.
+	chart_name=$(sed -n 's/^name:[[:space:]]*//p' "$chart_yaml")
+	[ "$chart_name" = "${chart_dir##*/}" ] ||
+		die "$chart_yaml says name: '$chart_name'; it must match its directory, ${chart_dir##*/}"
+	tag=$chart_name-$version
+fi
 
 dirty=$(git status --porcelain)
 [ -z "$dirty" ] || die "the working tree is not clean; commit or stash first"
@@ -273,7 +281,7 @@ else
 fi
 
 if $chart; then
-	git tag --annotate "$tag" -m "chart $version"
+	git tag --annotate "$tag" -m "$chart_name $version"
 else
 	git tag --annotate "$tag" -m "spec $version"
 fi
