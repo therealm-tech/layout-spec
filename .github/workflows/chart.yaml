@@ -3,7 +3,8 @@ name: chart
 on:
   push:
     tags:
-      - chart-*
+      - "*-[0-9]+.[0-9]+.[0-9]+"
+      - "*-[0-9]+.[0-9]+.[0-9]+-rc[0-9]+"
   workflow_dispatch:
 
 permissions:
@@ -22,34 +23,48 @@ jobs:
     name: check the tag against the committed versions
     runs-on: ubuntu-24.04
     outputs:
+      chart: ${{ steps.version.outputs.chart }}
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: derive the version from the tag
+      - name: derive the chart and its version from the tag
         id: version
+        shell: bash
         run: |
-          if [ "$GITHUB_REF_TYPE" != tag ] || [[ "$GITHUB_REF_NAME" != chart-* ]]; then
-            echo "The chart is published from a chart-X.Y.Z tag; this run is on ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}." >&2
-            echo "Start a manual run on a chart-* tag, or cut a release with scripts/release.sh --chart." >&2
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "A chart is published from a <chart>-X.Y.Z tag; this run is on ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}." >&2
+            echo "Start a manual run on a chart tag, or cut a release with scripts/release.sh --chart." >&2
             exit 1
           fi
-          version="${GITHUB_REF_NAME#chart-}"
-          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc[1-9][0-9]*)?$ ]]; then
-            echo "Tag ${GITHUB_REF_NAME} is not chart-X.Y.Z or chart-X.Y.Z-rcN." >&2
+          # The tag is untrusted input: nothing below uses it before it matches this pattern.
+          if ! [[ "$GITHUB_REF_NAME" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?)-((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc[1-9][0-9]*)?)$ ]]; then
+            echo "Tag ${GITHUB_REF_NAME} is not <chart>-X.Y.Z or <chart>-X.Y.Z-rcN." >&2
+            exit 1
+          fi
+          chart="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[3]}"
+          chart_yaml="charts/${chart}/Chart.yaml"
+          if [ ! -f "$chart_yaml" ]; then
+            echo "Tag ${GITHUB_REF_NAME} names chart ${chart}, but there is no ${chart_yaml}." >&2
+            exit 1
+          fi
+          name="$(sed -n 's/^name:[[:space:]]*//p' "$chart_yaml")"
+          if [ "$name" != "$chart" ]; then
+            echo "Tag ${GITHUB_REF_NAME} names chart ${chart}, but ${chart_yaml} says name: ${name}." >&2
             exit 1
           fi
 
           stale=""
-          committed="$(sed -n 's/^version:[[:space:]]*//p' charts/therealm-layout-argocd/Chart.yaml)"
-          [ "$committed" = "$version" ] || stale+="  charts/therealm-layout-argocd/Chart.yaml: version ${committed}"$'\n'
+          committed="$(sed -n 's/^version:[[:space:]]*//p' "$chart_yaml")"
+          [ "$committed" = "$version" ] || stale+="  ${chart_yaml}: version ${committed}"$'\n'
           if [[ "$version" != *-* ]]; then
             while read -r v; do
               [ "$v" = "$version" ] || stale+="  examples/argocd/clusters/mgmt-1/root.yaml: targetRevision ${v}"$'\n'
-            done < <(sed -nE 's/^[[:space:]]+targetRevision:[[:space:]]+([0-9][^[:space:]]*)$/\1/p' examples/argocd/clusters/mgmt-1/root.yaml)
+            done < <(sed -nE "/^[[:space:]]+chart:[[:space:]]+${chart}\$/{n;s/^[[:space:]]+targetRevision:[[:space:]]+([^[:space:]]+)\$/\1/p;}" examples/argocd/clusters/mgmt-1/root.yaml)
             while read -r v; do
               [ "$v" = "$version" ] || stale+="  README.md: --version ${v}"$'\n'
-            done < <(sed -nE 's#.*oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version ([^[:space:]]+).*#\1#p' README.md)
+            done < <(sed -nE "s#.*oci://ghcr.io/therealm-tech/charts/${chart} --version ([^[:space:]]+).*#\1#p" README.md)
           fi
           if [ -n "$stale" ]; then
             echo "The tag says ${version}, but these committed references do not:" >&2
@@ -57,7 +72,10 @@ jobs:
             echo "Cut releases with scripts/release.sh --chart so the two stay in step." >&2
             exit 1
           fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          {
+            echo "chart=${chart}"
+            echo "version=${version}"
+          } >> "$GITHUB_OUTPUT"
 
   publish:
     name: publish the chart to GHCR
@@ -80,8 +98,9 @@ jobs:
           cache: false
       - name: package the chart
         env:
+          CHART: ${{ needs.version.outputs.chart }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: helm package charts/therealm-layout-argocd --version "$VERSION" --destination "$RUNNER_TEMP"
+        run: helm package "charts/${CHART}" --version "$VERSION" --destination "$RUNNER_TEMP"
       - name: log in to GHCR
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -92,11 +111,12 @@ jobs:
       - name: push the chart
         id: push
         env:
+          CHART: ${{ needs.version.outputs.chart }}
           VERSION: ${{ needs.version.outputs.version }}
         # The default shell runs without pipefail: tee would hide a failed push.
         shell: bash
         run: |
-          helm push "$RUNNER_TEMP/therealm-layout-argocd-${VERSION}.tgz" "$REPOSITORY" 2>&1 | tee "$RUNNER_TEMP/push.log"
+          helm push "$RUNNER_TEMP/${CHART}-${VERSION}.tgz" "$REPOSITORY" 2>&1 | tee "$RUNNER_TEMP/push.log"
           digest="$(sed -n 's/^Digest: //p' "$RUNNER_TEMP/push.log")"
           if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
             echo "helm push printed no manifest digest to attest." >&2
@@ -106,7 +126,7 @@ jobs:
       - name: attest the chart
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ghcr.io/therealm-tech/charts/therealm-layout-argocd
+          subject-name: ghcr.io/therealm-tech/charts/${{ needs.version.outputs.chart }}
           subject-digest: ${{ steps.push.outputs.digest }}
           subject-version: ${{ needs.version.outputs.version }}
           push-to-registry: true

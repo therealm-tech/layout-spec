@@ -99,14 +99,14 @@ failure somewhere slower.
 | Workflow | Purpose | Reproduce locally |
 | --- | --- | --- |
 | [`quality.yaml`](.github/workflows/quality.yaml) | quality gate: the `lint` and `test` jobs | `task lint`, `task test` |
-| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `chart-*` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout-argocd`; the push and the attestation have no local equivalent |
+| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `<chart>-X.Y.Z` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout-argocd`; the push and the attestation have no local equivalent |
 | [`scorecard.yaml`](.github/workflows/scorecard.yaml) | grades the repository's supply-chain practices with [OpenSSF Scorecard](https://scorecard.dev), for the README badge and code scanning | — |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | runs Renovate, daily and on demand | no local equivalent; a manual run with `dryRun` logs what it would do |
 
 Both jobs of `quality.yaml`, `lint` and `test`, are required to merge. CI
 installs its tools with mise from the same `mise.lock`. `chart.yaml`,
 `scorecard.yaml` and `renovate.yaml` never run on a pull request, and a manual
-run of `chart.yaml` on anything but a `chart-*` tag fails. `chart.yaml` and
+run of `chart.yaml` on anything but a chart tag fails. `chart.yaml` and
 `scorecard.yaml` use the `GITHUB_TOKEN` GitHub provides. `chart.yaml` grants it
 `packages: write`, and the OIDC token Sigstore certifies (`id-token: write`), in
 its publishing job only; `scorecard.yaml` takes an OIDC token to sign the
@@ -165,9 +165,11 @@ release: no workflow runs on a `v*` tag.
 
 ### The chart
 
-The chart is released under `chart-X.Y.Z` tags, `chart-X.Y.Z-rcN` for a
-pre-release, with `--chart`; `chart.yaml` refuses a tag that disagrees with
-the committed versions:
+The chart is released under `<chart>-X.Y.Z` tags, `<chart>-X.Y.Z-rcN` for a
+pre-release, with `--chart`: `therealm-layout-argocd-1.1.0`, the name its
+`Chart.yaml` gives. `chart.yaml` publishes the chart under `charts/<chart>/`
+whose `name` matches the tag, and refuses a tag that names no chart or
+disagrees with the committed versions:
 
 ```bash
 task release -- --chart --dry-run 0.2.0
@@ -183,7 +185,7 @@ the chart's `targetRevision` in
 [`examples/argocd/clusters/mgmt-1/root.yaml`](examples/argocd/clusters/mgmt-1/root.yaml) and
 the `--version` of the registry command in [README.md](README.md); a
 pre-release leaves them on the last stable version. It then commits
-`release chart <version>` and tags `chart-<version>`.
+`release chart <version>` and tags `therealm-layout-argocd-<version>`.
 
 Pushing the tag runs `chart.yaml`, which publishes
 `oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd:<version>`, then attests
