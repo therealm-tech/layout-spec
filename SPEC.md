@@ -1,4 +1,4 @@
-# The therealm GitOps Repository Layout
+# The THEREALM GitOps Repository Layout
 
 | | |
 |---|---|
@@ -23,7 +23,7 @@ it implements.
 ## Status of This Memo
 
 This document is the specification of this project. It is normative for
-any repository that claims to follow the therealm layout; for any system
+any repository that claims to follow the THEREALM layout; for any system
 that deploys such a repository, on what it deploys and how it names it
 (Sections 8.4, 10.4), and, when it deploys it with Argo CD, on Section 12;
 and for any system that deploys or validates such a repository, on the

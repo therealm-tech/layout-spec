@@ -6,7 +6,7 @@
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/therealm-tech/layout-spec/badge)](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/layout-spec)
 
-The therealm GitOps repository layout: where the files describing deployments
+The THEREALM GitOps repository layout: where the files describing deployments
 to Kubernetes clusters live, and a Helm chart that deploys a repository laid
 out that way with Argo CD.
 
