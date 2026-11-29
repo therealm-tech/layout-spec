@@ -132,8 +132,9 @@ shown here.
   together with the files those tools read from it and, for a source
   `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
 
-- **Documentation file**: A Markdown file that documents an app, an env, a
-  cluster, a level or an instance, and changes nothing that is deployed
+- **Documentation file**: A `README.md`, a `BOOTSTRAP.md` or a file of a
+  `docs/` directory that documents a role, an app, an env, a cluster, an env
+  on a cluster, a level or an instance, and changes nothing that is deployed
   (Section 11).
 
 - **Effective configuration**: The `app` mapping that results from combining
@@ -166,6 +167,8 @@ The repo catalogue provides, under its layout root:
 ```text
 apps/
 lib/
+README.md     OPTIONAL  documentation of the repo catalogue (Section 11)
+docs/         OPTIONAL  documentation of the repo catalogue (Section 11)
 ```
 
 The repo platform provides, under its layout root:
@@ -173,14 +176,20 @@ The repo platform provides, under its layout root:
 ```text
 envs/
 clusters/
+README.md     OPTIONAL  documentation of the repo platform (Section 11)
+docs/         OPTIONAL  documentation of the repo platform (Section 11)
 ```
+
+When both roles share a layout root, its `README.md` and `docs/` document
+both.
 
 Each cluster states in its `cluster.yaml` (Section 9) which repo catalogue
 and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
-- `apps/<app>/app.yaml`, `apps/<app>/values.yaml` and `apps/<app>/README.md`
-  are read from the repo catalogue at `repo.catalog.revision`;
+- `apps/<app>/app.yaml`, `apps/<app>/values.yaml` and the documentation
+  files of the repo catalogue (Section 11.1) are read from the repo
+  catalogue at `repo.catalog.revision`;
 - the app's source is read at its effective revision (Section 8.2). A
   source held by the repo catalogue is therefore always read at
   `repo.catalog.revision`, the same revision as the catalogue level files.
@@ -189,7 +198,8 @@ that cluster:
   (Sections 6.5, 6.6), is read with it, and so are the shared libraries of
   `lib/` that a source `apps/<app>/jsonnet` imports (Section 6.7);
 - every file under `envs/` and `clusters/`, except
-  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, is
+  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, and
+  the `README.md` and `docs/` at the layout root of the repo platform, are
   read from the repo platform at `repo.platform.revision`.
 
 ## 5. Names
@@ -197,22 +207,21 @@ that cluster:
 `<app>`, `<env>`, `<cluster>` and `<instance>` are directory names. Each
 MUST be a valid DNS label as defined in Section 2.1 of [RFC1123], restricted
 to lowercase: lowercase letters, digits and `-`, starting and ending with a
-letter or a digit, at most 63 characters. `README.md` is therefore never one
-of them, and a documentation file never collides with a directory of the
-layout (Section 11).
+letter or a digit, at most 63 characters.
 
-The names `cluster.yaml`, `root.yaml`, `README.md`, `BOOTSTRAP.md`, `apps`
-and `envs` are reserved directly under `clusters/<cluster>/`. The layout
-assigns a meaning to `cluster.yaml` (Section 9), `README.md` and
-`BOOTSTRAP.md` (Section 11), `apps/` (Section 7.2) and `envs/` (Section 7.3).
+The names `cluster.yaml`, `root.yaml`, `README.md`, `BOOTSTRAP.md`, `docs`,
+`apps` and `envs` are reserved directly under `clusters/<cluster>/`. The
+layout assigns a meaning to `cluster.yaml` (Section 9), `README.md`,
+`BOOTSTRAP.md` and `docs/` (Section 11), `apps/` (Section 7.2) and `envs/`
+(Section 7.3).
 It reserves the OPTIONAL file `root.yaml` for bootstrapping Argo CD; its
 content is outside the scope of this document. Any other file or directory
 directly under `clusters/<cluster>/` has no meaning in the layout.
 
-The names `README.md` and `apps` are reserved directly under `envs/<env>/`,
-and the name `apps` directly under `clusters/<cluster>/envs/<env>/`. The
-layout assigns a meaning to `README.md` (Section 11) and to `apps/`
-(Sections 7.1, 7.3). Any other file or directory directly under
+The names `README.md`, `docs` and `apps` are reserved directly under
+`envs/<env>/` and directly under `clusters/<cluster>/envs/<env>/`. The
+layout assigns a meaning to `README.md` and `docs/` (Section 11) and to
+`apps/` (Sections 7.1, 7.3). Any other file or directory directly under
 `envs/<env>/` or `clusters/<cluster>/envs/<env>/` has no meaning in the
 layout. Apps are grouped under `apps/` there, as under
 `clusters/<cluster>/`, so that no name of the layout collides with the name
@@ -226,6 +235,7 @@ apps/
     app.yaml          defines the app (Section 6.1)
     values.yaml       OPTIONAL
     README.md         OPTIONAL  documentation (Section 11)
+    docs/             OPTIONAL  documentation (Section 11)
     charts/
       <chart>/        OPTIONAL  Helm chart
     jsonnet/          OPTIONAL  Jsonnet importing the shared libraries
@@ -298,30 +308,37 @@ sources that import it; nothing in `lib/` is deployed by itself.
 envs/
   <env>/
     README.md                  OPTIONAL  documentation (Section 11)
+    docs/                      OPTIONAL  documentation (Section 11)
     apps/
       <app>/                   env level
         app.yaml               OPTIONAL
         values.yaml            OPTIONAL
         README.md              OPTIONAL  documentation (Section 11)
+        docs/                  OPTIONAL  documentation (Section 11)
 clusters/
   <cluster>/
     cluster.yaml               REQUIRED (Section 7.4)
     root.yaml                  OPTIONAL, reserved (Section 5)
     README.md                  OPTIONAL  documentation (Section 11)
     BOOTSTRAP.md               OPTIONAL  documentation (Section 11)
+    docs/                      OPTIONAL  documentation (Section 11)
     apps/
       <app>/                   cluster×app level
         app.yaml               OPTIONAL
         values.yaml            OPTIONAL
         README.md              OPTIONAL  documentation (Section 11)
+        docs/                  OPTIONAL  documentation (Section 11)
     envs/
       <env>/
+        README.md              OPTIONAL  documentation (Section 11)
+        docs/                  OPTIONAL  documentation (Section 11)
         apps/
           <app>/
             <instance>/
               app.yaml         defines the instance, MAY be empty (Section 7.3)
               values.yaml      OPTIONAL
               README.md        OPTIONAL  documentation (Section 11)
+              docs/            OPTIONAL  documentation (Section 11)
               manifests/       OPTIONAL  plain manifests
 ```
 
@@ -351,9 +368,11 @@ other levels.
 
 `clusters/<cluster>/envs/<env>/`, `clusters/<cluster>/envs/<env>/apps/` and
 `clusters/<cluster>/envs/<env>/apps/<app>/` only group instances: they are
-not levels of the configuration, and a file directly in any of them has no
-meaning in the layout. Directly in `clusters/<cluster>/envs/<env>/`, only
-`apps/` has a meaning (Section 5).
+not levels of the configuration. Directly in
+`clusters/<cluster>/envs/<env>/`, only `apps/` and the documentation of the
+env on the cluster, `README.md` and `docs/`, have a meaning (Sections 5,
+11); a file directly in either of the other two has no meaning in the
+layout.
 
 `<app>` MUST be an app of the repo catalogue read by `<cluster>`, at
 `repo.catalog.revision` (Section 6.1). `<env>` is
@@ -570,7 +589,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, `apps/<app>/README.md`, every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read. REQUIRED. |
@@ -659,25 +678,42 @@ Application, and the Helm release name of a Helm source (Section 8.4).
 
 ### 11.1. Documentation Files
 
-A documentation file is a CommonMark [COMMONMARK] document, OPTIONAL, at one
-of the places below. It is read from the repository and at the revision
-Section 4 assigns to its place, and only to document the layout: it changes
-nothing that is deployed (Section 10.4).
+Each directory below is a place that the layout lets one document. It MAY
+hold a `README.md` and a `docs/` directory:
 
-| File | Documents | Repository |
+| Place | Documents | Repository |
 |---|---|---|
-| `apps/<app>/README.md` | the app, whatever its instances | repo catalogue |
-| `envs/<env>/README.md` | the env | repo platform |
-| `envs/<env>/apps/<app>/README.md` | the env level of the app | repo platform |
-| `clusters/<cluster>/README.md` | the cluster | repo platform |
-| `clusters/<cluster>/BOOTSTRAP.md` | how Argo CD is bootstrapped from the cluster's directory, with its `root.yaml` when it has one (Section 5) | repo platform |
-| `clusters/<cluster>/apps/<app>/README.md` | the cluster×app level of the app | repo platform |
-| `clusters/<cluster>/envs/<env>/apps/<app>/<instance>/README.md` | the instance level | repo platform |
+| the layout root of the repo catalogue | the catalogue as a whole | repo catalogue |
+| the layout root of the repo platform | the platform as a whole | repo platform |
+| `apps/<app>/` | the app, whatever its instances | repo catalogue |
+| `envs/<env>/` | the env | repo platform |
+| `envs/<env>/apps/<app>/` | the env level of the app | repo platform |
+| `clusters/<cluster>/` | the cluster | repo platform |
+| `clusters/<cluster>/apps/<app>/` | the cluster×app level of the app | repo platform |
+| `clusters/<cluster>/envs/<env>/` | the env on the cluster | repo platform |
+| `clusters/<cluster>/envs/<env>/apps/<app>/<instance>/` | the instance level | repo platform |
 
-Like the other files of their level, `envs/<env>/apps/<app>/README.md` and
-`clusters/<cluster>/apps/<app>/README.md` document nothing unless an
-instance of `<app>` in `<env>`, or on `<cluster>`, exists (Sections 7.1,
-7.2).
+- `README.md` is a CommonMark [COMMONMARK] document that documents the
+  place.
+- `docs/` holds further documentation of the same place: the CommonMark
+  documents whose name ends in `.md`, at any depth under it, and the other
+  files under it that those documents reference, such as images. Any other
+  file under `docs/` is not read.
+- `clusters/<cluster>/BOOTSTRAP.md` is a CommonMark document that says how
+  Argo CD is bootstrapped from the cluster's directory, with its `root.yaml`
+  when it has one (Section 5).
+
+These are the documentation files. Each is OPTIONAL, read from the
+repository and at the revision Section 4 assigns to its place, and only to
+document the layout: it changes nothing that is deployed (Section 10.4). A
+relative link or image reference in a documentation file SHOULD designate
+a documentation file of the same place: the places are read from different
+repositories and revisions, and may be published apart.
+
+Like the other files of their level, the documentation of
+`envs/<env>/apps/<app>/` and of `clusters/<cluster>/apps/<app>/` documents
+nothing unless an instance of `<app>` in `<env>`, or on `<cluster>`, exists
+(Sections 7.1, 7.2).
 
 ### 11.2. Documentation of an Instance
 
@@ -687,7 +723,11 @@ from least to most specific: catalogue, env, cluster×app, instance. Unlike
 `app.yaml` and `values.yaml`, documentation files do not override one
 another: each adds to the less specific ones, and none removes them,
 whatever the `app.yaml` files of the levels hold. A missing file contributes
-nothing.
+nothing. The documentation of the env, of the cluster and of the env on the
+cluster is not part of it.
+
+`docs/` directories are not combined: each documents its own place only,
+and none adds to or overrides another, at the same level or at another.
 
 How documentation files are rendered or published is outside the scope of
 this document.
@@ -740,10 +780,11 @@ selects, including a change made in the cluster outside the layout; with
 `RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
 SHOULD select only the resources and fields that are expected to drift.
 
-`apps/<app>/README.md` is a file under `apps/` like any other: the facts
-specific to an env or a cluster that the first paragraph of this section
-keeps out of the repo catalogue go in the documentation files of the repo
-platform (Section 11.1).
+The documentation files of the repo catalogue, at its layout root and under
+`apps/`, are in the repository that may be public, and the first paragraph
+of this section applies to them as to the files under `apps/` and `lib/`:
+facts specific to an env or a cluster go in the documentation files of the
+repo platform (Section 11.1).
 
 Dependencies and documentation files change nothing that is deployed, but
 people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
@@ -811,10 +852,12 @@ catalogue's `app.yaml` of `argocd`, which the instance declares anew; in the
 `dev` env, `whoami` removes a namespace label of the catalogue with a null.
 
 `team-network-policies` depends on `team-quotas`, whose namespaces its
-policies select. Documentation files describe two apps, the `dev` env, the
-production cluster and the production instance of `whoami`, and
-`BOOTSTRAP.md` says how Argo CD is bootstrapped from the cluster that runs
-it.
+policies select. The `README.md` and `docs/` at its layout root document
+the repository as a whole. Other documentation files describe two apps, the
+`dev` env, the production cluster, the `staging` env on `nonprod-1` and the
+production instance of `whoami`; `whoami` has a troubleshooting page under
+its `docs/`, and `BOOTSTRAP.md` says how Argo CD is bootstrapped from the
+cluster that runs it.
 
 [`charts/therealm-layout/`](charts/therealm-layout/) is a Helm chart that
 implements this layout for Argo CD; it is outside the scope of this
