@@ -41,7 +41,7 @@ spec:
         ignoreMissingValueFiles: {{ $helmIgnoreMissingValueFiles }}
         valueFiles:
           - {{ printf "$catalog/%sapps/%s/values.yaml" $catalogPath .values.app | quote }}
-          - {{ printf "$platform/%senvs/%s/%s/values.yaml" $platformPath .values.env .values.app | quote }}
+          - {{ printf "$platform/%senvs/%s/apps/%s/values.yaml" $platformPath .values.env .values.app | quote }}
           - {{ printf "$platform/%sclusters/%s/apps/%s/values.yaml" $platformPath .values.cluster .values.app | quote }}
           - {{ printf "$platform/%s/values.yaml" .instanceFile.path.path | quote }}
     - repoURL: {{ quote $catalogURL }}
