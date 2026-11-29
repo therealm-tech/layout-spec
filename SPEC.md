@@ -27,12 +27,15 @@ repository, on the version it states. It is not an IETF document and makes
 no claim to be one. Distribution of this memo is unlimited.
 
 Each version of this document is numbered MAJOR.MINOR, as its header
-shows. A version increments MINOR when every repository that conforms to
-the previous version also conforms to it, and increments MAJOR, resetting
-MINOR to 0, otherwise. A system that deploys or validates repositories
-following the layout MUST state the version of this document it
-implements. A repository that conforms to version X.Y therefore conforms
-to every later version X.Z.
+shows. A repository conforms to a version when it meets every requirement
+that version places on a repository. A version increments MINOR when every
+repository that conforms to the previous version also conforms to it and
+deploys the same content under it (Section 10.4), and when it changes no
+requirement on a system that deploys or validates the layout; it increments
+MAJOR, resetting MINOR to 0, otherwise. A system that deploys or validates
+repositories following the layout MUST state the version of this document
+it implements. A repository that conforms to version X.Y therefore conforms
+to every later version X.Z, and deploys the same content under it.
 
 ## Table of Contents
 
@@ -82,12 +85,14 @@ shown here.
 
 ## 3. Terminology
 
-- **Repo catalogue**: The role of providing `apps/` and `lib/`, held by a
-  repository at a layout root. Each cluster names the repository and layout
+- **Repo catalogue**: The role of providing `apps/` and `lib/`, and the
+  documentation of the catalogue (Section 4), held by a repository at a
+  layout root. Each cluster names the repository and layout
   root that hold it (Section 9).
 
-- **Repo platform**: The role of providing `envs/` and `clusters/`, held by
-  a repository at a layout root. Each cluster names the repository and
+- **Repo platform**: The role of providing `envs/` and `clusters/`, and the
+  documentation of the platform (Section 4), held by a repository at a
+  layout root. Each cluster names the repository and
   layout root that hold it (Section 9).
 
 - **Layout root**: The directory of a repository under which a role's part
@@ -103,7 +108,7 @@ shown here.
 - **App**: An entry of the catalogue, identified by its name `<app>`.
 
 - **Env (environment)**: A name grouping instances, which can carry
-  overrides under `envs/<env>/`.
+  overrides under `envs/<env>/apps/` and documentation under `envs/<env>/`.
 
 - **Cluster**: A Kubernetes cluster known to Argo CD, identified by its name
   `<cluster>`, which is the name Argo CD knows it by.
@@ -132,10 +137,10 @@ shown here.
   together with the files those tools read from it and, for a source
   `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
 
-- **Documentation file**: A `README.md`, a `BOOTSTRAP.md` or a file of a
-  `docs/` directory that documents a role, an app, an env, a cluster, an env
-  on a cluster, a level or an instance, and changes nothing that is deployed
-  (Section 11).
+- **Documentation file**: A file that Section 11.1 lists as documentation
+  of a role, an app, an env, a cluster, an env on a cluster, a level or an
+  instance. It changes nothing that is deployed. A file of a source, such as
+  a chart's own `README.md`, is not one.
 
 - **Effective configuration**: The `app` mapping that results from combining
   the `app.yaml` files of an instance's levels (Section 10.2).
@@ -181,15 +186,17 @@ docs/         OPTIONAL  documentation of the repo platform (Section 11)
 ```
 
 When both roles share a layout root, its `README.md` and `docs/` document
-both.
+both, and they are files of the repo platform: they are read at
+`repo.platform.revision`, which the repo platform controls.
 
 Each cluster states in its `cluster.yaml` (Section 9) which repo catalogue
 and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
 - `apps/<app>/app.yaml`, `apps/<app>/values.yaml` and the documentation
-  files of the repo catalogue (Section 11.1) are read from the repo
-  catalogue at `repo.catalog.revision`;
+  files of the repo catalogue (Section 11.1), other than those of a layout
+  root it shares with the repo platform, are read from the repo catalogue
+  at `repo.catalog.revision`;
 - the app's source is read at its effective revision (Section 8.2). A
   source held by the repo catalogue is therefore always read at
   `repo.catalog.revision`, the same revision as the catalogue level files.
@@ -197,9 +204,8 @@ that cluster:
   `apps/<app>/manifests/` or `apps/<app>/jsonnet/` when it is the source
   (Sections 6.5, 6.6), is read with it, and so are the shared libraries of
   `lib/` that a source `apps/<app>/jsonnet` imports (Section 6.7);
-- every file under `envs/` and `clusters/`, except
-  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, and
-  the `README.md` and `docs/` at the layout root of the repo platform, are
+- every other file of the repo platform that the layout reads, except
+  `clusters/<cluster>/cluster.yaml` and `clusters/<cluster>/root.yaml`, is
   read from the repo platform at `repo.platform.revision`.
 
 ## 5. Names
@@ -565,8 +571,10 @@ layout and are not read.
 key by key (Section 10.2): a level adds an entry, changes its `instance` or
 removes it with null, without repeating the entries of the levels below it.
 An entry that designates every instance of its app is written with an empty
-mapping, `<dep>: {}`; `<dep>:` with no value after it is null, which removes
-the entry [YAML]:
+mapping, `<dep>: {}`, or, over a less specific level that sets `instance`,
+with `instance: null`: an empty mapping combines with the entry below it and
+leaves its `instance` in place. `<dep>:` with no value after it is null,
+which removes the entry [YAML]:
 
 ```yaml
 app:
@@ -592,7 +600,7 @@ and at which revisions they are read:
 | `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
-| `repo.platform.revision` | string | Revision at which the files of the repo platform are read. REQUIRED. |
+| `repo.platform.revision` | string | Revision at which the files of the repo platform are read, except `cluster.yaml` and `root.yaml` (Section 4). REQUIRED. |
 | `repo.platform.path` | string | Layout root of the repo platform. OPTIONAL; not set or empty means the repository root. |
 
 Keys under `repo` other than those in the table have no meaning in the
@@ -713,7 +721,10 @@ repositories and revisions, and may be published apart.
 Like the other files of their level, the documentation of
 `envs/<env>/apps/<app>/` and of `clusters/<cluster>/apps/<app>/` documents
 nothing unless an instance of `<app>` in `<env>`, or on `<cluster>`, exists
-(Sections 7.1, 7.2).
+(Sections 7.1, 7.2). An env is a name grouping instances (Section 3): the
+documentation of `envs/<env>/` documents nothing unless an instance in
+`<env>` exists, and that of `clusters/<cluster>/envs/<env>/` nothing unless
+an instance in `<env>` on `<cluster>` exists.
 
 ### 11.2. Documentation of an Instance
 
@@ -780,17 +791,17 @@ selects, including a change made in the cluster outside the layout; with
 `RespectIgnoreDifferences=true`, a sync does not revert it either. An entry
 SHOULD select only the resources and fields that are expected to drift.
 
-The documentation files of the repo catalogue, at its layout root and under
-`apps/`, are in the repository that may be public, and the first paragraph
-of this section applies to them as to the files under `apps/` and `lib/`:
-facts specific to an env or a cluster go in the documentation files of the
-repo platform (Section 11.1).
+The documentation files of the repo catalogue, under `apps/` and at a
+layout root it does not share with the repo platform, are in the repository
+that may be public, and the first paragraph of this section applies to them
+as to the files under `apps/` and `lib/`: facts specific to an env or a
+cluster go in the documentation files of the repo platform (Section 11.1).
 
 Dependencies and documentation files change nothing that is deployed, but
 people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
 administrative access to the cluster that runs Argo CD: write access to the
-repo platform at the revision it is read from lets one change those steps,
-as it lets one change `root.yaml`.
+repository of the repo platform lets one change those steps, as it lets one
+change `root.yaml`.
 
 ## 13. IANA Considerations
 
@@ -845,8 +856,9 @@ holds five apps:
 
 It has three envs and three clusters, one of which holds two envs and one
 of which pins the repo catalogue to a tag. On that cluster, the instance of
-`whoami` adds a HorizontalPodAutoscaler from its `manifests/` and has Argo
-CD ignore the replica count it sets on the app's Deployment. On the cluster
+`whoami` adds a HorizontalPodAutoscaler and a PodDisruptionBudget from its
+`manifests/`, and has Argo CD ignore the replica count the autoscaler sets
+on the app's Deployment. On the cluster
 that runs Argo CD, a null `app` at the cluster×app level discards the
 catalogue's `app.yaml` of `argocd`, which the instance declares anew; in the
 `dev` env, `whoami` removes a namespace label of the catalogue with a null.
