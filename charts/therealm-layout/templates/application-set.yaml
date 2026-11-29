@@ -47,16 +47,33 @@ nested under goTemplate, so every merge child carries the same `values` map.
   "pathParamPrefix" "clusterAppFile"
   "files" (list (dict "path" (printf "%sclusters/%s/apps/{{ .values.app }}/app.yaml" $platformPath $cluster)))
   "values" $mergeValues }}
+{{- $argocdFiles := list }}
+{{- range $level := list
+  (list "catalogArgocdFile" $catalogURL $catalogRevision (printf "%sapps/{{ .values.app }}/argocd.yaml" $catalogPath))
+  (list "envArgocdFile" $platformURL $platformRevision (printf "%senvs/{{ .values.env }}/apps/{{ .values.app }}/argocd.yaml" $platformPath))
+  (list "clusterAppArgocdFile" $platformURL $platformRevision (printf "%sclusters/%s/apps/{{ .values.app }}/argocd.yaml" $platformPath $cluster))
+  (list "instanceArgocdFile" $platformURL $platformRevision (printf "%sclusters/%s/envs/{{ .values.env }}/apps/{{ .values.app }}/{{ .values.instance }}/argocd.yaml" $platformPath $cluster)) }}
+{{- $argocdFiles = append $argocdFiles (dict
+  "pathParamPrefix" (index $level 0)
+  "repoURL" (index $level 1)
+  "revision" (index $level 2)
+  "files" (list (dict "path" (index $level 3)))
+  "values" $mergeValues) }}
+{{- end }}
 {{- with .Values.applicationSet.requeueAfterSeconds }}
-{{- range (list $instances $catalogApp $envApp $clusterApp) }}
+{{- range (concat (list $instances $catalogApp $envApp $clusterApp) $argocdFiles) }}
 {{- $_ := set . "requeueAfterSeconds" $.Values.applicationSet.requeueAfterSeconds }}
 {{- end }}
+{{- end }}
+{{- $mergeGenerators := list (dict "git" $catalogApp) (dict "git" $envApp) (dict "git" $clusterApp) }}
+{{- range $argocdFiles }}
+{{- $mergeGenerators = append $mergeGenerators (dict "git" .) }}
 {{- end }}
 {{- $generators := list (dict "matrix" (dict "generators" (list
   (dict "git" $instances)
   (dict "merge" (dict
     "mergeKeys" (list "values")
-    "generators" (list (dict "git" $catalogApp) (dict "git" $envApp) (dict "git" $clusterApp))))))) }}
+    "generators" $mergeGenerators))))) }}
 
 {{- /* files/ holds ApplicationSet template syntax, which Helm must not evaluate: it is read verbatim and only extended here. */}}
 {{- $template := .Files.Get "files/template.yaml" | fromYaml }}
@@ -85,7 +102,7 @@ nested under goTemplate, so every merge child carries the same `values` map.
 {{- $_ := set $template "metadata" $metadata }}
 {{- $_ := set $template.spec "revisionHistoryLimit" $application.revisionHistoryLimit }}
 {{- with $application.defaultProject }}
-{{- $_ := set $template.spec "project" (printf "{{ dig \"project\" \"\" (dig \"app\" \"argocd\" (dict) . | default (dict)) | default %s }}" (quote .)) }}
+{{- $_ := set $template.spec "project" (printf "{{ dig \"project\" \"\" (dig \"argocd\" (dict) . | default (dict)) | default %s }}" (quote .)) }}
 {{- end }}
 {{- $syncPolicy := dict }}
 {{- with $application.syncPolicy.automated }}

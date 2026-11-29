@@ -1,6 +1,6 @@
 {{- /*
-A key a level sets to null stays in `.app`, holding null: it is unset, so
-the patch tests a key by its value, never with `hasKey`.
+A key a level sets to null stays in `.app` or `.argocd`, holding null: it is
+unset, so the patch tests a key by its value, never with `hasKey`.
 */}}
 {{- /*
 A parameter YAML reads as a number reaches the patch as a float64, which `quote`
@@ -58,7 +58,7 @@ spec:
         recurse: {{ $manifestsRecurse }}
         include: {{ $manifestsInclude | quote }}
   {{- /* `dig` fails on a null mapping along its path: `argocd: null` must read as empty. */}}
-  {{- $argocd := dig "app" "argocd" (dict) . | default (dict) }}
+  {{- $argocd := dig "argocd" (dict) . | default (dict) }}
   {{- $syncOptions := concat (dig "syncOptions" (list) $argocd | default (list)) $extraSyncOptions }}
   {{- $namespaceMetadata := dig "managedNamespaceMetadata" (dict) $argocd }}
   {{- if or $syncOptions $namespaceMetadata }}

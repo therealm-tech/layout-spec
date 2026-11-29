@@ -3,7 +3,3 @@ app:
   chart: argo-cd
   revision: 10.11.6
   namespace: argocd
-  argocd:
-    project: default
-    syncOptions:
-      - ServerSideApply=true

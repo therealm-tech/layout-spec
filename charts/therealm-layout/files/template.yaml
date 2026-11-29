@@ -1,4 +1,4 @@
 spec:
-  project: '{{ with dig "project" "" (dig "app" "argocd" (dict) . | default (dict)) }}{{ . }}{{ else }}{{ fail "app.argocd.project is not set and application.defaultProject is unset" }}{{ end }}'
+  project: '{{ with dig "project" "" (dig "argocd" (dict) . | default (dict)) }}{{ . }}{{ else }}{{ fail "argocd.project is not set and application.defaultProject is unset" }}{{ end }}'
   destination:
     name: "{{ .values.cluster }}"

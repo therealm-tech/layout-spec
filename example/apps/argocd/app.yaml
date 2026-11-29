@@ -3,13 +3,3 @@ app:
   chart: argo-cd
   revision: 10.11.6
   namespace: argocd
-  argocd:
-    project: default
-    syncOptions:
-      - CreateNamespace=true
-      # The Application and ApplicationSet CRDs are past the 262144-byte
-      # annotation limit of a client-side apply.
-      - ServerSideApply=true
-    managedNamespaceMetadata:
-      labels:
-        pod-security.kubernetes.io/enforce: baseline

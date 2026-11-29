@@ -6,8 +6,8 @@
 how the levels of an instance combine. It is normative; the rest of the
 repository implements or illustrates it. The layout does not depend on the
 system that deploys it; SPEC.md's Section 12, the Argo CD binding, holds what
-a system that deploys it with Argo CD must also do, and the `argocd` mapping
-of `app.yaml` that only such a system reads.
+a system that deploys it with Argo CD must also do, and the `argocd.yaml`
+files that only such a system reads, one per level next to `app.yaml`.
 
 [`charts/therealm-layout`](charts/therealm-layout) implements the layout and
 its Argo CD binding.
@@ -80,11 +80,13 @@ flowchart TB
   catalogue["git files<br/>apps/APP/app.yaml<br/>repo catalogue"]
   env["git files<br/>envs/ENV/apps/APP/app.yaml<br/>repo platform"]
   clusterApp["git files<br/>clusters/CLUSTER/apps/APP/app.yaml<br/>repo platform"]
+  argocdFiles["git files, one per level<br/>argocd.yaml, catalogue to instance<br/>repo catalogue, repo platform"]
   matrix -->|"first child: one parameter set per instance"| instances
   matrix -->|"second child: rendered once per instance"| merge
   merge -->|"base"| catalogue
   merge -->|"overrides the base"| env
   merge -->|"overrides both"| clusterApp
+  merge -->|"then, least to most specific"| argocdFiles
 ```
 
 - **Instances.** The first matrix child lists every instance `app.yaml` of
@@ -107,10 +109,13 @@ flowchart TB
   the catalogue's `lib/` as its Jsonnet library path, and `lib/` among the
   `argocd.argoproj.io/manifest-generate-paths` of its `Application`, so a
   commit to a shared library refreshes the apps that can import it.
-- **Argo CD settings.** The project, the sync options, the namespace metadata
-  and the ignored differences come from the effective `argocd` mapping, which
-  the patch reads as an empty mapping when no level sets it or a level sets
-  it to null.
+- **`argocd.yaml` levels.** The merge child also reads the `argocd.yaml` of
+  each of the four levels, the instance's included, after the `app.yaml`
+  files. They yield the `argocd` parameter, which no `app.yaml` holds, so the
+  two files combine independently, as SPEC.md Section 10.5 requires. The
+  project, the sync options, the namespace metadata and the ignored
+  differences come from it; the patch reads it as an empty mapping when no
+  level sets it or a level sets it to null.
 - **Instance manifests.** A last source points at the instance directory of
   the repo platform, filtered to its `manifests/` by `application.manifests`.
 
