@@ -4,7 +4,7 @@
 |---|---|
 | Category | Project specification |
 | Scope | Repository layout for GitOps deployments to Kubernetes clusters |
-| Version | 1.0 |
+| Version | 2.0 |
 
 ## Abstract
 
