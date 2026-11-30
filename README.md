@@ -82,7 +82,7 @@ artefact `oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd`. Render a
 released version from there:
 
 ```sh
-helm template root-prod-eu-1 oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version 0.1.0 --namespace argocd -f examples/argocd/clusters/prod-eu-1/cluster.yaml --set cluster=prod-eu-1
+helm template root-prod-eu-1 oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version 0.2.0 --namespace argocd -f examples/argocd/clusters/prod-eu-1/cluster.yaml --set cluster=prod-eu-1
 ```
 
 In a real repository, each Argo CD instance is bootstrapped by one manifest
