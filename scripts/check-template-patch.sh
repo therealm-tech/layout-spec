@@ -39,6 +39,42 @@ grep -q 'fromJsonArray' "$work/patch/patch.tmpl" ||
 		exit 1
 	}
 
+# shellcheck disable=SC2016 # $catalog and $platform are Argo CD ref names, not shell.
+helm_values='      helm:
+        releaseName: "a1"
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - "$catalog/layout/apps/a1/values.yaml"
+          - "$platform/envs/e1/apps/a1/values.yaml"
+          - "$platform/clusters/c1/apps/a1/values.yaml"
+          - "$platform/clusters/c1/envs/e1/apps/a1/i1/values.yaml"
+    - repoURL: "https://git.example.com/catalog.git"
+      targetRevision: "v1"
+      ref: catalog
+    - repoURL: "https://git.example.com/platform.git"
+      targetRevision: "main"
+      ref: platform'
+catalog_chart='    - repoURL: "https://git.example.com/catalog.git"
+      targetRevision: "v1"
+      path: "layout/apps/a1/charts/a1"'"
+$helm_values"
+registry_chart='    - repoURL: "ghcr.io/example/charts"
+      targetRevision: "1.0.0"
+      chart: "a1"'"
+$helm_values"
+catalog_manifests='    - repoURL: "https://git.example.com/catalog.git"
+      targetRevision: "v1"
+      path: "layout/apps/a1/manifests"'
+catalog_jsonnet='    - repoURL: "https://git.example.com/catalog.git"
+      targetRevision: "v1"
+      path: "layout/apps/a1/jsonnet"
+      directory:
+        jsonnet:
+          libs:
+            - "layout/lib"'
+git_path='    - repoURL: "https://git.example.com/a1.git"
+      targetRevision: "main"
+      path: "deploy"'
 extra_manifests='    - repoURL: "https://git.example.com/catalog.git"
       targetRevision: "v1"
       path: "layout/apps/a1"
@@ -48,13 +84,18 @@ extra_manifests='    - repoURL: "https://git.example.com/catalog.git"
 instance_manifests='    - repoURL: "https://git.example.com/platform.git"
       targetRevision: "main"
       path: "clusters/c1/envs/e1/apps/a1/i1"
-      directory:'
+      directory:
+        recurse: true
+        include: "manifests/*.yaml"'
 
 failed=0
-# Renders the patch for the effective `app` mapping $2, as JSON, and checks that
-# it holds the extra manifests source if and only if $1 is "yes".
+# Renders the patch for the effective `app` mapping $1, as JSON, and checks that
+# its sources are the app's source $2, the extra manifests when $3 is "yes",
+# then the instance manifests.
 check() {
-	local want="$1" app="$2" out has
+	local app="$1" want="$2" out
+	[ "$3" = yes ] && want+=$'\n'"$extra_manifests"
+	want+=$'\n'"$instance_manifests"
 	printf '{"values":{"cluster":"c1","env":"e1","app":"a1","instance":"i1"},"instanceFile":{"path":{"path":"clusters/c1/envs/e1/apps/a1/i1"}},"app":%s}\n' \
 		"$app" >"$work/patch/params.json"
 	if ! out="$(helm template p "$work/patch" 2>&1)"; then
@@ -62,26 +103,23 @@ check() {
 		failed=1
 		return
 	fi
-	has=no
-	[[ $out == *"$extra_manifests"* ]] && has=yes
-	if [ "$has" != "$want" ]; then
-		printf 'FAIL %s: extra manifests source %s, expected %s\n%s\n' "$app" "$has" "$want" "$out" >&2
-		failed=1
-	elif [[ $out != *"$instance_manifests"* ]]; then
-		printf 'FAIL %s: no instance manifests source\n%s\n' "$app" "$out" >&2
-		failed=1
+	out="$(sed -n '/^  sources:$/,/^  [^ ]/{/^    /p;}' <<<"$out")"
+	if [ "$out" = "$want" ]; then
+		echo "ok   $app: extra manifests $3"
 	else
-		echo "ok   $app: extra manifests source $has"
+		printf 'FAIL %s:\n' "$app" >&2
+		diff -u <(echo "$want") <(echo "$out") >&2 || true
+		failed=1
 	fi
 }
 
-check yes '{"path":"apps/a1/charts/a1"}'
-check yes '{"path":"apps/a1/manifests"}'
-check yes '{"path":"apps/a1/jsonnet"}'
-check yes '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0"}'
-check yes '{"path":"deploy","url":"https://git.example.com/a1.git","revision":"main"}'
-check yes '{"path":"apps/a1/charts/a1","extraManifests":true}'
-check yes '{"path":"apps/a1/charts/a1","extraManifests":null}'
-check no '{"path":"apps/a1/charts/a1","extraManifests":false}'
-check no '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0","extraManifests":false}'
+check '{"path":"apps/a1/charts/a1"}' "$catalog_chart" yes
+check '{"path":"apps/a1/manifests"}' "$catalog_manifests" yes
+check '{"path":"apps/a1/jsonnet"}' "$catalog_jsonnet" yes
+check '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0"}' "$registry_chart" yes
+check '{"path":"deploy","url":"https://git.example.com/a1.git","revision":"main"}' "$git_path" yes
+check '{"path":"apps/a1/charts/a1","extraManifests":true}' "$catalog_chart" yes
+check '{"path":"apps/a1/charts/a1","extraManifests":null}' "$catalog_chart" yes
+check '{"path":"apps/a1/charts/a1","extraManifests":false}' "$catalog_chart" no
+check '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0","extraManifests":false}' "$registry_chart" no
 exit "$failed"

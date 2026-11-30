@@ -159,8 +159,9 @@ shown here.
 
 - **Source**: What an app deploys besides its extra manifests: a Helm
   chart, or a Kustomize, Jsonnet or plain-manifests directory, designated by
-  `chart` or `path` (Section 8.2), together with the files those tools read from it and, for a source
-  `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
+  `chart` or `path` (Section 8.2), together with the files those tools read
+  from it and, for a source `apps/<app>/jsonnet`, the libraries of `lib/` it
+  imports (Section 6.7).
 
 - **Extra manifests**: The plain manifests of `apps/<app>/extra-manifests/`,
   which every instance of the app deploys alongside its source, whatever
@@ -313,10 +314,11 @@ The source of a non-Helm app held by the repo catalogue, designated by
 setting `path` to `apps/<app>/manifests` with no `url`. `manifests/` has a
 meaning only as the target of `path`; when the app's source is elsewhere,
 `apps/<app>/manifests/` is not read: manifests deployed alongside a source,
-whatever it is, belong in `apps/<app>/extra-manifests/` (Section 6.8). Its
-type is decided by the rules of Section 8.3. A Jsonnet source in `manifests/` does not have `lib/` on its
-library search path (Section 6.7); a Jsonnet source that imports shared
-libraries lives in `apps/<app>/jsonnet/` instead.
+whatever it is, belong in `apps/<app>/extra-manifests/` (Section 6.8). The
+type of `manifests/` is decided by the rules of Section 8.3. A Jsonnet
+source in `manifests/` does not have `lib/` on its library search path
+(Section 6.7); a Jsonnet source that imports shared libraries lives in
+`apps/<app>/jsonnet/` instead.
 
 ### 6.6. `apps/<app>/jsonnet/`
 
@@ -347,17 +349,18 @@ sources that import it; nothing in `lib/` is deployed by itself.
 
 The extra manifests of the app: plain manifests that every instance of the
 app deploys alongside its source, whatever that source is, a chart from a
-Helm chart repository included. They hold what every instance needs and
-the source does not render, such as NetworkPolicies that, carrying no
-namespace, land in the namespace of each instance (Section 8.4), without a
-copy in the `manifests/` of each instance (Section 7.3).
+Helm chart repository or an OCI registry included. They hold what every
+instance needs and the source does not render, such as NetworkPolicies
+that, carrying no namespace, land in the namespace of each instance
+(Section 8.4), without a copy in the `manifests/` of each instance
+(Section 7.3).
 
 The extra manifests are the `.yaml` files at any depth under
 `apps/<app>/extra-manifests/`. Files with other extensions are not read.
 `extra-manifests/` MUST NOT contain, at any depth, a kustomization file
 (Section 8.3). It is read from the repo catalogue at
-`repo.catalog.revision`, like the other files of the catalogue level,
-whatever the effective revision of the source (Section 4).
+`repo.catalog.revision`, like `apps/<app>/app.yaml`, whatever the effective
+revision of the source (Section 4).
 
 An instance deploys the extra manifests of its app unless its effective
 configuration sets `extraManifests` to false (Section 8.1). For each
@@ -944,10 +947,11 @@ The split protects confidentiality, not integrity. Through `app.yaml`
 (`url`, `chart`, `path`, `revision`, `namespace`), `values.yaml`, its
 binding files (Section 10.5), the sources it holds under `apps/<app>/`, the
 extra manifests of its apps (Section 6.8), and the remote bases of its
-Kustomize sources, the repo catalogue decides what is deployed, into which namespace, and whatever its binding files control
-(Section 13.2), on every cluster that has an instance of the app, except
-where the repo platform overrides or removes it with null (Sections 10.2,
-10.5).
+Kustomize sources, the repo catalogue decides what is deployed, into which
+namespace, and whatever its binding files control (Section 13.2), on every
+cluster that has an instance of the app, except where the repo platform
+overrides or removes it with null (Sections 10.2, 10.5) or turns the extra
+manifests off (Section 6.8).
 Write access to the repo catalogue at a revision a cluster reads
 (`repo.catalog.revision`) gives control of everything the repo platform does
 not override, on every cluster that has an instance of the app. A source,
@@ -959,9 +963,10 @@ extends the same trust to that repository or revision.
 
 The extra manifests of an app reach every instance of it, whatever its
 source: a level of the repo platform that replaces the source, with `url`
-and `path` or `chart`, does not replace them. They reach every cluster that
-reads the repo catalogue at that revision, except for the instances whose
-effective configuration sets `extraManifests` to false (Section 6.8).
+and `path` or `chart`, does not replace them. One change to them reaches
+all of those instances at once, on every cluster that reads the repo
+catalogue at that revision, except the instances whose effective
+configuration sets `extraManifests` to false (Section 6.8).
 
 A library of `lib/` is part of the source of every instance whose
 effective source is `apps/<app>/jsonnet`, held by the repo catalogue, for
@@ -980,10 +985,10 @@ levels can remove catalogue values with null as well (Section 10.3); and
 its `app.yaml` levels keep an instance from deploying the extra manifests
 of its app with `extraManifests: false` (Section 6.8). Nothing the repo
 catalogue sets, such as a namespace label enforcing a Pod Security level or
-a NetworkPolicy of its extra manifests, binds the repo platform: a constraint that
-must hold whatever the repo platform says belongs outside the layout, for
-example in the access controls of the deploying system or in an admission
-policy of the cluster.
+a NetworkPolicy of its extra manifests, binds the repo platform: a
+constraint that must hold whatever the repo platform says belongs outside
+the layout, for example in the access controls of the deploying system or in
+an admission policy of the cluster.
 
 The documentation files of the repo catalogue, under `apps/` and at a
 layout root it does not share with the repo platform, are in the repository

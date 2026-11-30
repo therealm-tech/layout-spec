@@ -153,8 +153,8 @@ flowchart TB
   field that depends on the effective `app.yaml` lives there. Both live under `files/`,
   read verbatim, so Helm never evaluates the ApplicationSet syntax they hold.
 - **Multi-source `Application`s.** One `Application` carries the app's source,
-  the two `ref` sources its Helm values are read through, and the instance's
-  `manifests/`. Each file is read from the repository and at the revision
+  the two `ref` sources its Helm values are read through, the app's
+  `extra-manifests/` and the instance's `manifests/`. Each file is read from the repository and at the revision
   SPEC.md Section 4 assigns to it, without copying anything between
   repositories.
 - **Jsonnet recognised by its path.** Argo CD only takes a Jsonnet library
