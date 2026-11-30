@@ -40,14 +40,24 @@ The commands contributors run are tasks in [`Taskfile.yml`](Taskfile.yml);
 ## Running the tests
 
 The tests render the chart against each cluster of the example, then run
-[`scripts/check-instance-files.sh`](scripts/check-instance-files.sh);
-`helm lint` runs with the pre-commit hooks. The script copies the example into a
-scratch Git repository, adds `app.yaml` files under instance and env
+[`scripts/check-instance-files.sh`](scripts/check-instance-files.sh) and
+[`scripts/check-template-patch.sh`](scripts/check-template-patch.sh);
+`helm lint` runs with the pre-commit hooks. `check-instance-files.sh` copies
+the example into a scratch Git repository, adds `app.yaml` files under instance and env
 `docs/` and `manifests/` directories, and checks that the instance generator's
 include and exclude patterns, as rendered, select exactly the example's
 instances. It checks both Argo CD globbing modes: the default `git ls-files`
 pathspec, and doublestar's, which shell globbing reproduces for patterns made
-of literal segments and `*`. It needs Git and Bash. Run every check:
+of literal segments and `*`. It needs Git and Bash.
+
+`helm template` leaves the chart's `templatePatch` as text, for Argo CD to
+render per instance. `check-template-patch.sh` renders it with Helm's `tpl`,
+which runs the same Go templates and sprig functions as Argo CD's
+ApplicationSet controller, for one effective `app` mapping per source type,
+with and without `extraManifests`, and checks the sources it yields: the
+app's source, the extra manifests, present or absent, and the instance
+manifests. Helm's `fromJson` decodes objects only, so the script reads the
+patch's one JSON list with `fromJsonArray`. Run every check:
 
 ```bash
 task test

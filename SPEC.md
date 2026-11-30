@@ -157,10 +157,16 @@ shown here.
 - **Plain manifests**: Kubernetes manifests deployed as they are written,
   with no Helm, Kustomize or Jsonnet processing.
 
-- **Source**: What an app deploys: a Helm chart, or a Kustomize, Jsonnet or
-  plain-manifests directory, designated by `chart` or `path` (Section 8.2),
-  together with the files those tools read from it and, for a source
-  `apps/<app>/jsonnet`, the libraries of `lib/` it imports (Section 6.7).
+- **Source**: What an app deploys besides its extra manifests: a Helm
+  chart, or a Kustomize, Jsonnet or plain-manifests directory, designated by
+  `chart` or `path` (Section 8.2), together with the files those tools read
+  from it and, for a source `apps/<app>/jsonnet`, the libraries of `lib/` it
+  imports (Section 6.7).
+
+- **Extra manifests**: The plain manifests of `apps/<app>/extra-manifests/`,
+  which every instance of the app deploys alongside its source, whatever
+  that source is, unless its effective configuration sets `extraManifests`
+  to false (Section 6.8).
 
 - **Documentation file**: A file that Section 11.1 lists as documentation
   of a role, an app, an env, a cluster, an env on a cluster, a level or an
@@ -219,8 +225,9 @@ and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
 - `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of
-  `apps/<app>/` (Section 10.5) and the documentation files of the repo
-  catalogue (Section 11.1), other than those of a layout root it shares with
+  `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/`
+  (Section 6.8) and the documentation files of the repo catalogue
+  (Section 11.1), other than those of a layout root it shares with
   the repo platform, are read from the repo catalogue at
   `repo.catalog.revision`;
 - the app's source is read at its effective revision (Section 8.2). A
@@ -273,6 +280,7 @@ apps/
       <chart>/        OPTIONAL  Helm chart
     jsonnet/          OPTIONAL  Jsonnet importing the shared libraries
     manifests/        OPTIONAL  plain manifests, Kustomize or Jsonnet
+    extra-manifests/  OPTIONAL  plain manifests deployed alongside the source (Section 6.8)
 lib/                  OPTIONAL  Jsonnet libraries of the apps/<app>/jsonnet sources (Section 6.7)
 ```
 
@@ -305,10 +313,12 @@ charts; only the one designated by `path` is deployed.
 The source of a non-Helm app held by the repo catalogue, designated by
 setting `path` to `apps/<app>/manifests` with no `url`. `manifests/` has a
 meaning only as the target of `path`; when the app's source is elsewhere,
-`apps/<app>/manifests/` is not read. Its type is decided by the rules of
-Section 8.3. A Jsonnet source in `manifests/` does not have `lib/` on its
-library search path (Section 6.7); a Jsonnet source that imports shared
-libraries lives in `apps/<app>/jsonnet/` instead.
+`apps/<app>/manifests/` is not read: manifests deployed alongside a source,
+whatever it is, belong in `apps/<app>/extra-manifests/` (Section 6.8). The
+type of `manifests/` is decided by the rules of Section 8.3. A Jsonnet
+source in `manifests/` does not have `lib/` on its library search path
+(Section 6.7); a Jsonnet source that imports shared libraries lives in
+`apps/<app>/jsonnet/` instead.
 
 ### 6.6. `apps/<app>/jsonnet/`
 
@@ -334,6 +344,35 @@ another the same way.
 `lib/` is read at `repo.catalog.revision`, the revision of the sources
 that import it (Section 4). A file of `lib/` has an effect only through the
 sources that import it; nothing in `lib/` is deployed by itself.
+
+### 6.8. `apps/<app>/extra-manifests/`
+
+The extra manifests of the app: plain manifests that every instance of the
+app deploys alongside its source, whatever that source is, a chart from a
+Helm chart repository or an OCI registry included. They hold what every
+instance needs and the source does not render, such as NetworkPolicies
+that, carrying no namespace, land in the namespace of each instance
+(Section 8.4), without a copy in the `manifests/` of each instance
+(Section 7.3).
+
+The extra manifests are the `.yaml` files at any depth under
+`apps/<app>/extra-manifests/`. Files with other extensions are not read.
+`extra-manifests/` MUST NOT contain, at any depth, a kustomization file
+(Section 8.3). It is read from the repo catalogue at
+`repo.catalog.revision`, like `apps/<app>/app.yaml`, whatever the effective
+revision of the source (Section 4).
+
+An instance deploys the extra manifests of its app unless its effective
+configuration sets `extraManifests` to false (Section 8.1). For each
+instance that deploys them, a manifest under `extra-manifests/` MUST NOT
+declare a resource that the instance's source also renders, with the Helm
+release name the deploying system chooses (Section 8.4) when the source is a
+Helm chart, nor a resource that a manifest of the instance's `manifests/`
+declares (Section 7.3).
+
+`apps/<app>/manifests/` is never deployed alongside a source: it is a source
+or it is not read (Section 6.5). `extra-manifests/` is deployed alongside the
+source even when that source is `apps/<app>/manifests`.
 
 ## 7. The Repo Platform
 
@@ -425,7 +464,8 @@ the directory, this rule includes subdirectories. `manifests/` MUST NOT
 contain, at any depth, a kustomization file (Section 8.3), and a manifest
 under it MUST NOT declare a resource that the app's source also renders,
 with the Helm release name the deploying system chooses (Section 8.4) when
-the source is a Helm chart.
+the source is a Helm chart, nor one that the extra manifests the instance
+deploys declare (Section 6.8).
 
 ### 7.4. Clusters
 
@@ -451,11 +491,14 @@ null [YAML], not an empty mapping.
 | `revision` | string | Chart version when `chart` is set; Git revision of `url` when `path` and `url` are set. MUST NOT be set when `url` is not set (Section 8.2). |
 | `namespace` | string | Namespace the instance deploys into. |
 | `dependencies` | mapping | Instances the instance depends on (Section 8.5). |
+| `extraManifests` | boolean | Whether the instance deploys the extra manifests of its app (Section 6.8). Not set means it does. |
 
 Except as Section 6.2 requires for the catalogue level, every field is
 OPTIONAL at a given level. The constraints below apply to the effective
 configuration (Section 10). `url`, `chart`, `path`, `revision` and
-`namespace`, when set in the effective configuration, MUST be non-empty.
+`namespace`, when set in the effective configuration, MUST be non-empty;
+`extraManifests`, when set in it, MUST be a YAML boolean, `true` or `false`
+[YAML].
 Keys of `app` other than those in the table have no meaning in the layout
 and are not read. A field of type string holds a YAML string: a
 value YAML would read as a number, such as the chart version `1.10`, which
@@ -519,8 +562,9 @@ of another repository:
    directory. Files in its subdirectories, and files with other extensions,
    are not read.
 
-A plain-manifests `.yaml` file, here or in an instance's `manifests/`
-(Section 7.3), MAY contain several YAML documents.
+A plain-manifests `.yaml` file, here, in an app's `extra-manifests/`
+(Section 6.8) or in an instance's `manifests/` (Section 7.3), MAY contain
+several YAML documents.
 
 `values.yaml` files of the levels apply to Helm sources only. For any other
 source type, they are not read.
@@ -604,7 +648,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/` (Section 6.8), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read, except `cluster.yaml` and `root.yaml` (Section 4). REQUIRED. |
@@ -672,6 +716,8 @@ effective configuration when one is set (Section 8.4):
 
 - the app's source, rendered according to its type (Section 8.3), with the
   effective Helm values when it is a Helm chart;
+- the extra manifests of the app, unless the effective configuration sets
+  `extraManifests` to false (Section 6.8);
 - the plain manifests of the instance's `manifests/` directory, if any
   (Section 7.3).
 
@@ -899,12 +945,13 @@ platform, whose confidentiality is what the split exists for.
 
 The split protects confidentiality, not integrity. Through `app.yaml`
 (`url`, `chart`, `path`, `revision`, `namespace`), `values.yaml`, its
-binding files (Section 10.5), the sources it holds under `apps/<app>/`, and
-the remote bases of its Kustomize sources, the repo catalogue decides what
-is deployed, into which namespace, and whatever its binding files control
-(Section 13.2), on every cluster that has an instance of the app, except
-where the repo platform overrides or removes it with null (Sections 10.2,
-10.5).
+binding files (Section 10.5), the sources it holds under `apps/<app>/`, the
+extra manifests of its apps (Section 6.8), and the remote bases of its
+Kustomize sources, the repo catalogue decides what is deployed, into which
+namespace, and whatever its binding files control (Section 13.2), on every
+cluster that has an instance of the app, except where the repo platform
+overrides or removes it with null (Sections 10.2, 10.5) or turns the extra
+manifests off (Section 6.8).
 Write access to the repo catalogue at a revision a cluster reads
 (`repo.catalog.revision`) gives control of everything the repo platform does
 not override, on every cluster that has an instance of the app. A source,
@@ -913,6 +960,13 @@ either of them at a revision other than the `repo.catalog.revision` or
 `repo.platform.revision` the cluster reads it at (`url` and `revision`,
 Section 8.2; the `?ref=` of a Kustomize remote base, or its absence),
 extends the same trust to that repository or revision.
+
+The extra manifests of an app reach every instance of it, whatever its
+source: a level of the repo platform that replaces the source, with `url`
+and `path` or `chart`, does not replace them. One change to them reaches
+all of those instances at once, on every cluster that reads the repo
+catalogue at that revision, except the instances whose effective
+configuration sets `extraManifests` to false (Section 6.8).
 
 A library of `lib/` is part of the source of every instance whose
 effective source is `apps/<app>/jsonnet`, held by the repo catalogue, for
@@ -927,11 +981,14 @@ which revision, through `repo.catalog` in `cluster.yaml`. Its `app.yaml`
 levels can replace any catalogue value, `chart`, `path`, `url` and
 `revision` included, and remove any of them with null (Section 10.2), as
 its binding files can for the catalogue's (Section 10.5); its `values.yaml`
-levels can remove catalogue values with null as well (Section 10.3). Nothing the repo catalogue sets, such as a namespace label
-enforcing a Pod Security level, binds the repo platform: a constraint that
-must hold whatever the repo platform says belongs outside the layout, for
-example in the access controls of the deploying system or in an admission
-policy of the cluster.
+levels can remove catalogue values with null as well (Section 10.3); and
+its `app.yaml` levels keep an instance from deploying the extra manifests
+of its app with `extraManifests: false` (Section 6.8). Nothing the repo
+catalogue sets, such as a namespace label enforcing a Pod Security level or
+a NetworkPolicy of its extra manifests, binds the repo platform: a
+constraint that must hold whatever the repo platform says belongs outside
+the layout, for example in the access controls of the deploying system or in
+an admission policy of the cluster.
 
 The documentation files of the repo catalogue, under `apps/` and at a
 layout root it does not share with the repo platform, are in the repository
@@ -1022,7 +1079,9 @@ CD. It has three envs and three clusters, one of which
 holds two envs and one of which pins the repo catalogue to a tag. On that cluster, the instance of
 `whoami` adds a HorizontalPodAutoscaler and a PodDisruptionBudget from its
 `manifests/`, and has Argo CD ignore the replica count the autoscaler sets
-on the app's Deployment. On the cluster
+on the app's Deployment. Every instance of `whoami` deploys, beside its
+chart, the NetworkPolicies of its `extra-manifests/`, except in the `dev`
+env, which sets `extraManifests` to false. On the cluster
 that runs Argo CD, a null `app` and a null `argocd` at the cluster×app level
 discard the catalogue's `app.yaml` and `argocd.yaml` of `argocd`, which the
 instance declares anew; in the

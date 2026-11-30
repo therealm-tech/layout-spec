@@ -51,6 +51,20 @@ spec:
       targetRevision: {{ quote $platformRevision }}
       ref: platform
       {{- end }}
+    {{- /*
+    Only `false` turns them off: a null `extraManifests` is unset. The source
+    points at apps/<app>, which every app has, because Argo CD fails an
+    Application whose source `path` does not exist.
+    */}}
+    {{- $extraManifests := dig "app" "extraManifests" true . }}
+    {{- if or (not (kindIs "bool" $extraManifests)) $extraManifests }}
+    - repoURL: {{ quote $catalogURL }}
+      targetRevision: {{ quote $catalogRevision }}
+      path: {{ printf "%sapps/%s" $catalogPath .values.app | quote }}
+      directory:
+        recurse: true
+        include: "extra-manifests/*.yaml"
+    {{- end }}
     - repoURL: {{ quote $platformURL }}
       targetRevision: {{ quote $platformRevision }}
       path: {{ quote .instanceFile.path.path }}

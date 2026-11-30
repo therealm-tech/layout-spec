@@ -33,7 +33,7 @@ flowchart LR
   appset -->|"git files generators: app.yaml"| catalog
   appset -->|"git files generators: app.yaml"| platform
   appset -->|"generates"| app
-  app -->|"source, lib/, values.yaml"| catalog
+  app -->|"source, lib/, values.yaml, extra-manifests/"| catalog
   app -->|"values.yaml, manifests/"| platform
   app -->|"deploys to"| target
 ```
@@ -123,6 +123,11 @@ flowchart TB
   project, the sync options, the namespace metadata and the ignored
   differences come from it; the patch reads it as an empty mapping when no
   level sets it or a level sets it to null.
+- **Extra manifests.** Unless the effective `app` sets `extraManifests` to
+  `false`, a source points at `apps/<app>/` in the repo catalogue, at
+  `repo.catalog.revision`, filtered to `extra-manifests/*.yaml` at any depth.
+  It is the same whatever the app's source is: a chart from a registry, a
+  directory of another repository or one of the catalogue.
 - **Instance manifests.** A last source points at the instance directory of
   the repo platform, filtered to its `manifests/` by `application.manifests`.
 
@@ -148,8 +153,8 @@ flowchart TB
   field that depends on the effective `app.yaml` lives there. Both live under `files/`,
   read verbatim, so Helm never evaluates the ApplicationSet syntax they hold.
 - **Multi-source `Application`s.** One `Application` carries the app's source,
-  the two `ref` sources its Helm values are read through, and the instance's
-  `manifests/`. Each file is read from the repository and at the revision
+  the two `ref` sources its Helm values are read through, the app's
+  `extra-manifests/` and the instance's `manifests/`. Each file is read from the repository and at the revision
   SPEC.md Section 4 assigns to it, without copying anything between
   repositories.
 - **Jsonnet recognised by its path.** Argo CD only takes a Jsonnet library
@@ -161,6 +166,14 @@ flowchart TB
   `apps/<app>/charts/<chart>` for Helm, and the chart sets the library path
   on that path only. A Jsonnet source in `manifests/` keeps Argo CD's
   detection and has no shared libraries.
+- **Manifest sources rooted at a directory that always exists.** Argo CD
+  fails an `Application` whose source `path` is missing, and most apps and
+  instances have no `extra-manifests/` or `manifests/`. The two plain-manifest
+  sources therefore point at `apps/<app>/` and at the instance directory,
+  which exist for every instance since their `app.yaml` defines it, and
+  select the files with `directory.include`. Argo CD matches `include` before
+  it reads a file, and its `*` crosses `/`, so the rest of the directory,
+  `app.yaml`, `values.yaml` or a chart, is never parsed as a manifest.
 - **A published chart.** The chart is released as a public OCI artefact, so a
   repository following the layout depends on a pinned chart version rather
   than on a copy of the chart, and Argo CD pulls it without credentials.
