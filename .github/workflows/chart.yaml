@@ -21,7 +21,7 @@ env:
 jobs:
   version:
     name: check the tag against the committed versions
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       chart: ${{ steps.version.outputs.chart }}
       version: ${{ steps.version.outputs.version }}
@@ -81,7 +81,7 @@ jobs:
     name: publish the chart to GHCR
     needs:
       - version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write
