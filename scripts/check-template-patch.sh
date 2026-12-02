@@ -122,4 +122,5 @@ check '{"path":"apps/a1/charts/a1","extraManifests":true}' "$catalog_chart" yes
 check '{"path":"apps/a1/charts/a1","extraManifests":null}' "$catalog_chart" yes
 check '{"path":"apps/a1/charts/a1","extraManifests":false}' "$catalog_chart" no
 check '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0","extraManifests":false}' "$registry_chart" no
+check '{"path":"apps/a1/charts/a1","sbom":{"images":{"ghcr.io/example/a1-worker":"v1"},"charts":{"c1":{"url":"https://charts.example.com","version":"1.0.0"}}}}' "$catalog_chart" yes
 exit "$failed"

@@ -492,6 +492,7 @@ null [YAML], not an empty mapping.
 | `namespace` | string | Namespace the instance deploys into. |
 | `dependencies` | mapping | Instances the instance depends on (Section 8.5). |
 | `extraManifests` | boolean | Whether the instance deploys the extra manifests of its app (Section 6.8). Not set means it does. |
+| `sbom` | mapping | Charts and container images the instance runs that its deployed content does not name (Section 8.6). |
 
 Except as Section 6.2 requires for the catalogue level, every field is
 OPTIONAL at a given level. The constraints below apply to the effective
@@ -638,6 +639,62 @@ app:
 Dependencies change nothing an instance deploys (Section 10.4). The layout
 does not order the deployment of instances.
 
+### 8.6. Software Bill of Materials
+
+`sbom` declares the Helm charts and container images an instance runs that
+its deployed content (Section 10.4) does not name: an image that an operator
+of the instance reads from a custom resource or from a configuration of its
+own, or that its code pulls; a chart that an operator installs. A system
+that lists what an instance runs, such as a software bill of materials, adds
+them to what it finds in the deployed content. It is a mapping whose fields
+are OPTIONAL:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `images` | mapping | Container images, keyed by image name. |
+| `charts` | mapping | Helm charts, keyed by chart name. |
+
+The key of an entry of `images` is an image name: an image reference
+without its tag and digest, as a container's `image` field would write it,
+such as `ghcr.io/kubeflow/katib/suggestion-optuna`. Its value is a string:
+the image's tag, its digest (`<algorithm>:<encoded>`), or both as
+`<tag>@<digest>`. The value of an entry of `charts` is a mapping:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `url` | string | Helm chart repository or OCI registry the chart is pulled from, written as in Section 8.2. |
+| `version` | string | Chart version. |
+
+```yaml
+app:
+  sbom:
+    images:
+      ghcr.io/kubeflow/katib/suggestion-optuna: v0.19.0
+      ghcr.io/kubeflow/katib/file-metrics-collector: v0.19.0
+    charts:
+      cilium:
+        url: https://helm.cilium.io
+        version: "1.16.1"
+```
+
+`sbom`, `images`, `charts` and the entries of `charts` are mappings, so
+they combine across levels key by key (Section 10.2): a level adds an image,
+changes its version or removes it with null, without repeating the entries
+of the levels below it.
+
+This section places no requirement on a repository. In the effective
+configuration, an `sbom`, `images` or `charts` that is not a mapping, an
+entry of `images` whose value is not a non-empty string, and an entry of
+`charts` that is not a mapping whose `url` and `version` are non-empty
+strings have no meaning in the layout and are not read, nor are keys of
+`sbom` and of an entry of `charts` other than those above. A version YAML
+reads as a number is not a string: quoted, `version: "1.10"`, it is read
+[YAML]. A system that reads `sbom` MAY report what it does not read.
+
+`sbom` changes nothing an instance deploys (Section 10.4). The layout does
+not check it against what the instance runs: what it leaves out is not
+listed.
+
 ## 9. The `cluster.yaml` File
 
 `clusters/<cluster>/cluster.yaml` is a YAML document whose only root key is
@@ -721,8 +778,9 @@ effective configuration when one is set (Section 8.4):
 - the plain manifests of the instance's `manifests/` directory, if any
   (Section 7.3).
 
-Its dependencies (Section 8.5) and documentation files (Section 11) are not
-part of what it deploys, and change nothing in it.
+Its dependencies (Section 8.5), its `sbom` (Section 8.6) and its
+documentation files (Section 11) are not part of what it deploys, and change
+nothing in it.
 
 The deploying system chooses the name of the instance's deployment unit
 and the Helm release name of a Helm source (Section 8.4). A binding MAY
@@ -996,11 +1054,15 @@ that may be public, and the first paragraph of this section applies to them
 as to the files under `apps/` and `lib/`: facts specific to an env or a
 cluster go in the documentation files of the repo platform (Section 11.1).
 
-Dependencies and documentation files change nothing that is deployed, but
-people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
+Dependencies, `sbom` and documentation files change nothing that is
+deployed, but people act on them. `BOOTSTRAP.md` holds the steps an operator follows with
 administrative access to the cluster that runs the deploying system: write
 access to the repository of the repo platform lets one change those steps,
-as it lets one change `root.yaml`.
+as it lets one change `root.yaml`. The `sbom` of the repo catalogue declares
+images for every instance of its app, and a level of the repo platform
+changes or removes them with null (Section 10.2): write access to either
+repository decides which images a list of what an instance runs shows, and
+an image left out of it is not listed (Section 8.6).
 
 ### 13.2. The Argo CD Binding
 
@@ -1088,7 +1150,8 @@ instance declares anew; in the
 `dev` env, `whoami` removes a namespace label of the catalogue with a null.
 
 `team-network-policies` depends on `team-quotas`, whose namespaces its
-policies select. The `README.md` and `docs/` at its layout root document
+policies select. `katib` declares in its `sbom` the images that its
+KatibConfig names and that it runs for its experiments. The `README.md` and `docs/` at its layout root document
 the repository as a whole. Other documentation files describe two apps, the
 `dev` env, the production cluster, the `staging` env on `nonprod-1` and the
 production instance of `whoami`; `whoami` has a troubleshooting page under
