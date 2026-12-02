@@ -1,0 +1,6 @@
+# GitHub-hosted runner labels missing from actionlint 1.7.12's list: without
+# them its runner-label check rejects every job that runs on one.
+# https://github.com/rhysd/actionlint/issues/682
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
