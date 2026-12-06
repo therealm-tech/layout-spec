@@ -44,7 +44,7 @@ repos:
       - id: check-taskfile
 
   - repo: https://github.com/renovatebot/pre-commit-hooks
-    rev: 39c9e7cbad423194612ce50ebb00bd43bec4b6e6  # frozen: 45.4.0
+    rev: 47c09597a20aa4e013befa920803d0d286673d30  # frozen: 45.13.1
     hooks:
       - id: renovate-config-validator
         args:
