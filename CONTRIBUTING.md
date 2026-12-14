@@ -44,9 +44,9 @@ The commands contributors run are tasks in [`Taskfile.yml`](Taskfile.yml);
 
 ## Running the tests
 
-The tests render the chart against each cluster of the example, then run two
+The tests render the chart against each cluster of the example, then run three
 checks, each described in its header; `helm lint` runs with the pre-commit
-hooks. They need Git, Bash and Helm.
+hooks. They need Git, Bash, Helm and bats.
 
 - [`scripts/check-instance-files.sh`](scripts/check-instance-files.sh) covers
   the instance generator: under both Argo CD file globbing modes, its patterns
@@ -59,6 +59,12 @@ hooks. They need Git, Bash and Helm.
   per source type. A new source type, or an `app` key that changes the sources,
   gets a case of its own; the script says when a change to the patch needs it
   adapted.
+- [`tests/release.bats`](tests/release.bats) covers
+  [`scripts/release.sh`](scripts/release.sh), in `--dry-run` against a scratch
+  repository whose `origin` is local: specification and chart releases, stable
+  and pre-release, a version already held, and every usage error and refusal.
+  Nothing reaches this repository, a remote or the network. A change to
+  `release.sh` updates these tests in the same change.
 
 Run every check:
 
@@ -70,6 +76,16 @@ Render a single cluster, named after its directory under `examples/argocd/cluste
 
 ```bash
 task render CLUSTER=mgmt-1
+```
+
+Run the release script's tests alone, or those whose name matches a pattern:
+
+```bash
+bats tests
+```
+
+```bash
+bats tests --filter 'pre-release'
 ```
 
 A change to the chart or to the layout updates the example in the same

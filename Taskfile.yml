@@ -23,7 +23,7 @@ tasks:
       - pre-commit run --all-files {{.CLI_ARGS}}
 
   test:
-    desc: Render the chart against every cluster of the example, then check the instance files it selects and the sources of its template patch
+    desc: Render the chart against every cluster of the example, check the instance files it selects and the sources of its template patch, then test the release script
     vars:
       CLUSTERS:
         sh: ls examples/argocd/clusters
@@ -35,6 +35,7 @@ tasks:
           CLUSTER: '{{.ITEM}}'
       - scripts/check-instance-files.sh
       - scripts/check-template-patch.sh
+      - bats tests
 
   render:
     desc: Render the chart against one cluster of the example (CLUSTER=<name>)
