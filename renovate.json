@@ -5,16 +5,16 @@
   ],
   "timezone": "Europe/Paris",
   "dependencyDashboard": {
-    "enabled": true,
-    "title": "Dependency dashboard"
+    "enabled": false
   },
   "addLabels": [
-    "renovate"
+    "renovate",
+    "dependencies"
   ],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
-  "minimumReleaseAge": "3 days",
   "semanticCommits": "disabled",
+  "ignorePaths": [],
   "lockFileMaintenance": {
     "description": "Weekly refresh of mise.lock, any time on Monday: the daily workflow run does not reliably start before 4am, Renovate's default window",
     "enabled": true,
@@ -39,6 +39,29 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "{{{registry}}}/{{{chart}}}",
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "Image a chart's appVersion names, in a Chart.yaml whose appVersion follows a `# renovate:` line, e.g. `# renovate: datasource=docker depName=mirror.gcr.io/traefik/whoami packageName=docker.io/traefik/whoami` then `appVersion: v1.12.0`; packageName, optional, is where the tags are listed when the image is pulled through a mirror that lists none",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)Chart\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: packageName=(?<packageName>\\S+))?\\nappVersion: \"?(?<currentValue>[^\\s\"]+)\"?"
+      ],
+      "versioningTemplate": "docker"
+    },
+    {
+      "description": "Images an app.yaml declares under `sbom.images`, keyed by an image name that starts with a registry host, e.g. `ghcr.io/kubeflow/katib/suggestion-optuna: v0.19.0`",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)app\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n\\s+(?<depName>[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?::\\d+)?/[^\\s:]+): \"?(?<currentValue>[^\\s\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"?"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -94,12 +117,20 @@
       "groupName": "Renovate"
     },
     {
-      "description": "GHCR gives no release timestamps, so minimumReleaseAge would hold the image back forever: read its versions from the validator hook's tags, which also keeps both members of the Renovate group on the same version",
+      "description": "The image is published before the validator hook's tag, so the Renovate group's branch would leave with the image alone: read the image's versions from the hook's tags, so both move only once the hook has the release",
       "matchDepNames": [
         "ghcr.io/renovatebot/renovate"
       ],
       "overrideDatasource": "github-tags",
       "overridePackageName": "renovatebot/pre-commit-hooks"
+    },
+    {
+      "description": "Katib's images in examples/argocd/apps/katib/app.yaml (`sbom.images`) and the kubeflow/manifests `?ref=` its kustomization.yaml installs move in one PR, majors and minors together: the sbom lists the images that release of the manifests runs",
+      "matchFileNames": [
+        "examples/argocd/apps/katib/**"
+      ],
+      "groupName": "katib",
+      "separateMajorMinor": false
     },
     {
       "description": "The chart's own version (Chart.yaml, the targetRevision in examples/argocd/clusters/mgmt-1/root.yaml, the --version in README.md) moves only with scripts/release.sh",

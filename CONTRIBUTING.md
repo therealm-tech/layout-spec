@@ -138,8 +138,11 @@ in one.
 pins up to date, so that none is left behind by hand; each rule of
 [`renovate.json`](renovate.json) says what it does and why. None of its pull
 requests merges automatically: each is read and merged like any other change.
-The Dependency dashboard issue lists what Renovate tracks and what it holds
-back. The chart's own version and the specification's move with
+It reads `examples/` like the rest of the repository: its empty
+`ignorePaths` lifts the `**/examples/**` that `config:recommended` ignores.
+A manual run of `renovate.yaml` with `dryRun` and the `debug` log level lists
+every version Renovate tracks, under `packageFiles with updates`, and what it
+skips. The chart's own version and the specification's move with
 [`scripts/release.sh`](scripts/release.sh) only.
 
 ## Submitting a change
