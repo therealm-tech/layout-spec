@@ -34,6 +34,8 @@ mise install
 task setup
 ```
 
+In a shell where mise is activated, entering the repository runs `task setup`.
+
 The commands contributors run are tasks in [`Taskfile.yml`](Taskfile.yml);
 `task --list` shows them. The setup works when `task lint` passes.
 
@@ -93,11 +95,13 @@ Those whose failure needs explaining:
 | `yamllint` | YAML style, per [`.yamllint.yaml`](.yamllint.yaml) | fix the file |
 | `actionlint` | the workflows; a `runs-on` label it does not list fails as `runner-label` | fix the workflow, or declare a GitHub-hosted label it misses in [`.github/actionlint.yaml`](.github/actionlint.yaml) |
 | `no-co-authors` | no `Co-Authored-By:` or `Generated with` line in a commit message; `--all-files` skips it | rewrite the message |
+| `shellcheck` | the shell scripts | fix the script |
 | `jsonnet-format`, `mise-fmt` | Jsonnet and `mise.toml` formatting | fixes itself; re-run |
 | `helm-lint` | `charts/therealm-layout-argocd`, with `values-lint.yaml` | fix the chart |
 | `helm-lint-whoami` | the example's `whoami` chart | fix the chart |
-| `helm-docs` | the chart's `README.md` matches its `values.yaml` | fixes itself; commit the regenerated README |
-| `trivy-chart` | Kubernetes misconfigurations in the rendered chart | fix the chart |
+| `helm-docs` | each chart's `README.md`, the example's included, matches its `values.yaml` | fixes itself; commit the regenerated README |
+| `trivy-chart` | Kubernetes misconfigurations in the rendered `therealm-layout-argocd` chart | fix the chart |
+| `trivy-chart-whoami` | the same, in the example's `whoami` chart | fix the chart |
 | `renovate-config-validator` | [`renovate.json`](renovate.json), with `--strict`: an option Renovate has renamed fails | apply the migrated configuration it prints |
 
 `--no-verify` and `SKIP=` are not the fix: a red hook is a real finding. If a

@@ -33,11 +33,6 @@ repos:
     hooks:
       - id: actionlint
 
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: 745eface02aef23e168a8afb6b5737818efbea95  # frozen: v0.11.0.1
-    hooks:
-      - id: shellcheck
-
   - repo: https://github.com/python-jsonschema/check-jsonschema
     rev: 5cd68003238a7d47422b94d96a5fa492667cc92c  # frozen: 0.40.0
     hooks:
@@ -70,6 +65,12 @@ repos:
           - --ignore-case
         stages:
           - commit-msg
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types:
+          - shell
       - id: mise-fmt
         name: mise fmt
         entry: mise fmt
@@ -90,13 +91,20 @@ repos:
         files: ^examples/argocd/apps/whoami/charts/whoami/
       - id: helm-docs
         name: helm-docs
-        entry: helm-docs --chart-search-root charts
+        # The footer names the helm-docs version: every bump of it would fail here.
+        entry: helm-docs --skip-version-footer
         language: system
         pass_filenames: false
-        files: ^charts/
+        files: ^(charts|examples/argocd/apps/whoami/charts)/
       - id: trivy-chart
         name: trivy config (therealm-layout-argocd)
         entry: trivy config --exit-code 1 --helm-values charts/therealm-layout-argocd/values-lint.yaml charts/therealm-layout-argocd
         language: system
         pass_filenames: false
         files: ^charts/therealm-layout-argocd/
+      - id: trivy-chart-whoami
+        name: trivy config (example whoami)
+        entry: trivy config --exit-code 1 examples/argocd/apps/whoami/charts/whoami
+        language: system
+        pass_filenames: false
+        files: ^examples/argocd/apps/whoami/charts/whoami/

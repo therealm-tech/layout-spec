@@ -9,7 +9,7 @@ whoami:
   # @default -- see the keys below
   image:
     # -- Image repository.
-    repository: docker.io/traefik/whoami
+    repository: mirror.gcr.io/traefik/whoami
     # -- (string) Image tag. Defaults to `.Chart.AppVersion`.
     tag: ~
   # -- Port the container listens on.
