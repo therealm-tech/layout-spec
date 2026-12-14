@@ -40,7 +40,7 @@ jobs:
       - name: install the tools
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: helm task
+          install_args: bats helm task
           cache: false
-      - name: render the chart against the example
+      - name: render the chart against the example and test the release script
         run: task test
