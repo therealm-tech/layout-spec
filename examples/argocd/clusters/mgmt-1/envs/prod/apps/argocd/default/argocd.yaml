@@ -1,4 +1,2 @@
 argocd:
   project: default
-  syncOptions:
-    - ServerSideApply=true

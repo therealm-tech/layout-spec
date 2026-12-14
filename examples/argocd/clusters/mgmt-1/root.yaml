@@ -56,6 +56,12 @@ spec:
               platform.example.com/env: "{{ .values.env }}"
               platform.example.com/app: "{{ .values.app }}"
               platform.example.com/instance: "{{ .values.instance }}"
+            syncPolicy:
+              syncOptions:
+                # Every instance applies server-side: a CRD such as argocd's
+                # Application is past the 262144-byte annotation limit of a
+                # client-side apply.
+                - ServerSideApply=true
     - repoURL: https://git.example.com/platform/gitops.git
       targetRevision: main
       ref: platform
@@ -94,6 +100,9 @@ spec:
               platform.example.com/env: "{{ .values.env }}"
               platform.example.com/app: "{{ .values.app }}"
               platform.example.com/instance: "{{ .values.instance }}"
+            syncPolicy:
+              syncOptions:
+                - ServerSideApply=true
     - repoURL: https://git.example.com/platform/gitops.git
       targetRevision: main
       ref: platform
@@ -132,6 +141,9 @@ spec:
               platform.example.com/env: "{{ .values.env }}"
               platform.example.com/app: "{{ .values.app }}"
               platform.example.com/instance: "{{ .values.instance }}"
+            syncPolicy:
+              syncOptions:
+                - ServerSideApply=true
     - repoURL: https://git.example.com/platform/gitops.git
       targetRevision: main
       ref: platform
