@@ -91,7 +91,7 @@ Those whose failure needs explaining:
 | Hook | Checks | Fix |
 | --- | --- | --- |
 | `yamllint` | YAML style, per [`.yamllint.yaml`](.yamllint.yaml) | fix the file |
-| `actionlint` | the workflows; a `runs-on` label it does not list fails as `runner-label` | fix the workflow, or declare a GitHub-hosted label it misses in [`.github/actionlint.yaml`](.github/actionlint.yaml) |
+| `actionlint` | the workflows; a `runs-on` label it does not list fails as `runner-label` | fix the workflow; a GitHub-hosted label or a workflow key actionlint does not know yet is declared in [`.github/actionlint.yaml`](.github/actionlint.yaml) |
 | `no-co-authors` | no `Co-Authored-By:` or `Generated with` line in a commit message; `--all-files` skips it | rewrite the message |
 | `jsonnet-format`, `mise-fmt` | Jsonnet and `mise.toml` formatting | fixes itself; re-run |
 | `helm-lint` | `charts/therealm-layout-argocd`, with `values-lint.yaml` | fix the chart |
@@ -123,6 +123,11 @@ run of `chart.yaml` on anything but a chart tag fails. `chart.yaml` and
 its publishing job only; `scorecard.yaml` takes an OIDC token to sign the
 results it publishes. `renovate.yaml` authenticates with the `RENOVATE_TOKEN`
 secret: a pull request opened with the `GITHUB_TOKEN` would trigger no CI.
+
+No checkout leaves the token in `.git/config`: each one sets
+`persist-credentials: false`. `chart.yaml` publishes, so it restores and saves
+no cache (`cache-mode: none`): a release must not ship what another job planted
+in one.
 
 [Renovate](https://docs.renovatebot.com), configured in
 [`renovate.json`](renovate.json), keeps every pinned version up to date: the
