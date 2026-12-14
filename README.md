@@ -14,31 +14,15 @@ Built and maintained by [THEREALM](https://therealm.tech).
 
 ## Description
 
-[SPEC.md](SPEC.md) is the specification and the source of truth. It defines a
-catalogue of applications (`apps/`), per-environment overrides (`envs/`) and
-the actual deployments per cluster (`clusters/`), split between a repo
-catalogue and a repo platform, and how their files combine into one deployed
-instance. It does not depend on the system that deploys the layout: what is
-specific to Argo CD lives in its Argo CD binding, Section 12, which applies
-only to a system that deploys the layout with Argo CD. Its versions are
-numbered X.Y and tagged `vX.Y`; its header gives the version, and its Status
-of This Memo section says when each number changes.
-
-[`charts/therealm-layout-argocd`](charts/therealm-layout-argocd) implements the layout and
-its Argo CD binding: one release per cluster renders an Argo CD
-`ApplicationSet` that turns every instance of that cluster into an Argo CD
-`Application`. Its values are documented in
-[its README](charts/therealm-layout-argocd/README.md).
-
-[`examples/argocd/`](examples/argocd/) is a repository following the layout and
-deployed with Argo CD, with both roles held by the same repository.
-
-[`trlctl`](https://github.com/therealm-tech/trlctl) is the command-line tool
-for the layout: `trlctl init` scaffolds a repository and `trlctl validate`
-checks one against this specification.
-
-The specification covers the layout only: installing the deploying system,
-synchronising instances and validating files are outside its scope.
+[SPEC.md](SPEC.md) is the specification: a catalogue of applications
+(`apps/`), per-environment overrides (`envs/`) and per-cluster deployments
+(`clusters/`), split between a repo catalogue and a repo platform, and how
+their files combine into one deployed instance.
+[`charts/therealm-layout-argocd`](charts/therealm-layout-argocd) deploys a
+repository following it with Argo CD, one release per cluster;
+[`examples/argocd/`](examples/argocd/) is such a repository. Installing Argo
+CD and synchronising instances are out of scope, and validating a repository
+is [`trlctl`](https://github.com/therealm-tech/trlctl)'s job.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the chart implements it, and why.
 
@@ -56,6 +40,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how the chart implements it, and why.
   locally.
 - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl), with access to
   the cluster running Argo CD, to apply the bootstrap manifest.
+- [GitHub CLI](https://cli.github.com) ≥ 2.49, to verify a published chart.
 
 ### Installation
 
@@ -83,6 +68,13 @@ released version from there:
 
 ```sh
 helm template root-prod-eu-1 oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version 0.2.0 --namespace argocd -f examples/argocd/clusters/prod-eu-1/cluster.yaml --set cluster=prod-eu-1
+```
+
+Each published version carries a build provenance attestation. Check that
+this repository's CI built the version you pull, replacing `<version>`:
+
+```sh
+gh attestation verify oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd:<version> --repo therealm-tech/layout-spec
 ```
 
 In a real repository, each Argo CD instance is bootstrapped by one manifest
