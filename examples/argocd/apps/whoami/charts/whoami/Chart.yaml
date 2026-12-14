@@ -3,4 +3,5 @@ name: whoami
 description: Tiny HTTP server echoing the request it receives.
 type: application
 version: 0.1.0
+# renovate: datasource=docker depName=mirror.gcr.io/traefik/whoami
 appVersion: v1.12.0
