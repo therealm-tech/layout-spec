@@ -7,6 +7,9 @@ ApplicationSet deploying one cluster's instances from the catalogue and platform
 It implements version 2.0 of the layout specified in [`SPEC.md`](https://github.com/therealm-tech/layout-spec/blob/v2.0/SPEC.md),
 with its Argo CD binding (Section 12).
 
+How to install it, bootstrap Argo CD with it and verify a published version is in the
+[repository's README](https://github.com/therealm-tech/layout-spec#getting-started).
+
 ## Values
 
 | Key | Type | Default | Description |

@@ -1,6 +1,9 @@
 # Contributing
 
-Changes go through GitHub on
+Bug reports and feature requests go to the
+[issue tracker](https://github.com/therealm-tech/layout-spec/issues); a
+vulnerability goes through [SECURITY.md](SECURITY.md) instead, never a public
+issue. Changes go through pull requests on
 [therealm-tech/layout-spec](https://github.com/therealm-tech/layout-spec): the
 pre-commit hooks pass locally, the same hooks and the chart renders pass in CI.
 
@@ -41,25 +44,23 @@ The commands contributors run are tasks in [`Taskfile.yml`](Taskfile.yml);
 
 ## Running the tests
 
-The tests render the chart against each cluster of the example, then run
-[`scripts/check-instance-files.sh`](scripts/check-instance-files.sh) and
-[`scripts/check-template-patch.sh`](scripts/check-template-patch.sh);
-`helm lint` runs with the pre-commit hooks. `check-instance-files.sh` copies
-the example into a scratch Git repository, adds `app.yaml` files under instance and env
-`docs/` and `manifests/` directories, and checks that the instance generator's
-include and exclude patterns, as rendered, select exactly the example's
-instances. It checks both Argo CD globbing modes: the default `git ls-files`
-pathspec, and doublestar's, which shell globbing reproduces for patterns made
-of literal segments and `*`. It needs Git and Bash.
+The tests render the chart against each cluster of the example, then run two
+checks, each described in its header; `helm lint` runs with the pre-commit
+hooks. They need Git, Bash and Helm.
 
-`helm template` leaves the chart's `templatePatch` as text, for Argo CD to
-render per instance. `check-template-patch.sh` renders it with Helm's `tpl`,
-which runs the same Go templates and sprig functions as Argo CD's
-ApplicationSet controller, for one effective `app` mapping per source type,
-with and without `extraManifests`, and checks the sources it yields: the
-app's source, the extra manifests, present or absent, and the instance
-manifests. Helm's `fromJson` decodes objects only, so the script reads the
-patch's one JSON list with `fromJsonArray`. Run every check:
+- [`scripts/check-instance-files.sh`](scripts/check-instance-files.sh) covers
+  the instance generator: under both Argo CD file globbing modes, its patterns
+  select exactly the example's instances, and no `app.yaml` nested under
+  `docs/` or `manifests/`. A change to the generator's patterns, or to the
+  layout's paths, keeps it green.
+- [`scripts/check-template-patch.sh`](scripts/check-template-patch.sh) covers
+  the `templatePatch`, which `helm template` leaves as text for Argo CD to
+  render per instance: the sources it yields for one effective `app` mapping
+  per source type. A new source type, or an `app` key that changes the sources,
+  gets a case of its own; the script says when a change to the patch needs it
+  adapted.
+
+Run every check:
 
 ```bash
 task test
@@ -133,15 +134,13 @@ No checkout leaves the token in `.git/config`: each one sets
 no cache (`cache-mode: none`): a release must not ship what another job planted
 in one.
 
-[Renovate](https://docs.renovatebot.com), configured in
-[`renovate.json`](renovate.json), keeps every pinned version up to date: the
-actions, the pre-commit hook revisions, the tools in `mise.toml` and
-`mise.lock`, and the charts and manifests the example pins. Its pull requests
-group minor and patch bumps per ecosystem and give each major its own; none
-merges automatically, each is read and merged like any other change. The
-Dependency dashboard issue lists what Renovate tracks and what it holds back.
-Renovate never bumps the chart's own version or the specification's: they
-move with [`scripts/release.sh`](scripts/release.sh) only.
+[Renovate](https://docs.renovatebot.com) keeps every version the repository
+pins up to date, so that none is left behind by hand; each rule of
+[`renovate.json`](renovate.json) says what it does and why. None of its pull
+requests merges automatically: each is read and merged like any other change.
+The Dependency dashboard issue lists what Renovate tracks and what it holds
+back. The chart's own version and the specification's move with
+[`scripts/release.sh`](scripts/release.sh) only.
 
 ## Submitting a change
 
