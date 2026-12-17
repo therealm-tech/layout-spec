@@ -163,10 +163,10 @@ shown here.
   from it and, for a source `apps/<app>/jsonnet`, the libraries of `lib/` it
   imports (Section 6.7).
 
-- **Extra manifests**: The plain manifests of `apps/<app>/extra-manifests/`,
-  which every instance of the app deploys alongside its source, whatever
-  that source is, unless its effective configuration sets `extraManifests`
-  to false (Section 6.8).
+- **Extra manifests**: The manifests of `apps/<app>/extra-manifests/`,
+  plain or built with Kustomize, which every instance of the app deploys
+  alongside its source, whatever that source is, unless its effective
+  configuration sets `extraManifests` to false (Section 6.8).
 
 - **Documentation file**: A file that Section 11.1 lists as documentation
   of a role, an app, an env, a cluster, an env on a cluster, a level or an
@@ -280,7 +280,7 @@ apps/
       <chart>/        OPTIONAL  Helm chart
     jsonnet/          OPTIONAL  Jsonnet importing the shared libraries
     manifests/        OPTIONAL  plain manifests, Kustomize or Jsonnet
-    extra-manifests/  OPTIONAL  plain manifests deployed alongside the source (Section 6.8)
+    extra-manifests/  OPTIONAL  plain manifests or Kustomize, deployed alongside the source (Section 6.8)
 lib/                  OPTIONAL  Jsonnet libraries of the apps/<app>/jsonnet sources (Section 6.7)
 ```
 
@@ -347,28 +347,50 @@ sources that import it; nothing in `lib/` is deployed by itself.
 
 ### 6.8. `apps/<app>/extra-manifests/`
 
-The extra manifests of the app: plain manifests that every instance of the
-app deploys alongside its source, whatever that source is, a chart from a
+The extra manifests of the app: manifests that every instance of the app
+deploys alongside its source, whatever that source is, a chart from a
 Helm chart repository or an OCI registry included. They hold what every
 instance needs and the source does not render, such as NetworkPolicies
 that, carrying no namespace, land in the namespace of each instance
 (Section 8.4), without a copy in the `manifests/` of each instance
 (Section 7.3).
 
-The extra manifests are the `.yaml` files at any depth under
-`apps/<app>/extra-manifests/`. Files with other extensions are not read.
-`extra-manifests/` MUST NOT contain, at any depth, a kustomization file
-(Section 8.3). It is read from the repo catalogue at
+`extra-manifests/` is a Kustomize directory if it contains
+`kustomization.yaml` directly in it, and a plain-manifests directory
+otherwise. Either way, it is read from the repo catalogue at
 `repo.catalog.revision`, like `apps/<app>/app.yaml`, whatever the effective
 revision of the source (Section 4).
 
+In a plain-manifests directory, the extra manifests are the `.yaml` files at
+any depth under `apps/<app>/extra-manifests/`. Files with other extensions
+are not read. The directory MUST NOT contain, at any depth, a kustomization
+file (Section 8.3).
+
+In a Kustomize directory, the extra manifests are the resources that
+`kustomize build` [KUSTOMIZE] renders from `apps/<app>/extra-manifests/`: a
+file it does not read, whatever its extension, is not deployed. The
+directory MUST NOT contain `kustomization.yml` or `Kustomization` directly
+in it; a kustomization file below it is read only as a base or a component
+of the one directly in it. That kustomization, and every kustomization it
+includes:
+
+- MUST build with the default options of `kustomize build`, which rule out
+  Helm charts and plugins;
+- MUST NOT read a file outside `apps/<app>/extra-manifests/`, nor a remote
+  resource: its resources, bases, components, patches and generator inputs
+  are all under that directory;
+- MUST NOT set `namespace`: a resource that carries no namespace lands in
+  the namespace of each instance (Section 8.4), which a namespace set by the
+  kustomization would replace for every instance alike.
+
 An instance deploys the extra manifests of its app unless its effective
 configuration sets `extraManifests` to false (Section 8.1). For each
-instance that deploys them, a manifest under `extra-manifests/` MUST NOT
-declare a resource that the instance's source also renders, with the Helm
-release name the deploying system chooses (Section 8.4) when the source is a
-Helm chart, nor a resource that a manifest of the instance's `manifests/`
-declares (Section 7.3).
+instance that deploys them, the extra manifests MUST NOT declare a resource
+that the instance's source also renders, with the Helm release name the
+deploying system chooses (Section 8.4) when the source is a Helm chart, nor
+a resource that a manifest of the instance's `manifests/` declares
+(Section 7.3). In a Kustomize directory, the resources they declare are
+those `kustomize build` renders, under the names it gives them.
 
 `apps/<app>/manifests/` is never deployed alongside a source: it is a source
 or it is not read (Section 6.5). `extra-manifests/` is deployed alongside the
@@ -563,9 +585,9 @@ of another repository:
    directory. Files in its subdirectories, and files with other extensions,
    are not read.
 
-A plain-manifests `.yaml` file, here, in an app's `extra-manifests/`
-(Section 6.8) or in an instance's `manifests/` (Section 7.3), MAY contain
-several YAML documents.
+A plain-manifests `.yaml` file, here, in an app's plain-manifests
+`extra-manifests/` (Section 6.8) or in an instance's `manifests/`
+(Section 7.3), MAY contain several YAML documents.
 
 `values.yaml` files of the levels apply to Helm sources only. For any other
 source type, they are not read.
@@ -1130,7 +1152,9 @@ This appendix is informative.
 catalogue and the repo platform held by the same repository. Its catalogue
 holds five apps:
 
-- a Helm chart from an OCI registry (`argocd`);
+- a Helm chart from an OCI registry (`argocd`), whose `extra-manifests/` is
+  a Kustomize directory that generates a Grafana dashboard ConfigMap from a
+  JSON file;
 - a Helm chart held by the repo catalogue (`whoami`);
 - a Kustomize source (`katib`);
 - two Jsonnet sources sharing a library of `lib/` (`team-quotas` and
