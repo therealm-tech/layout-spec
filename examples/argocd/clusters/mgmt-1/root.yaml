@@ -43,7 +43,7 @@ spec:
   sources:
     - repoURL: ghcr.io/therealm-tech/charts
       chart: therealm-layout-argocd
-      targetRevision: 0.2.0
+      targetRevision: 0.3.0
       helm:
         releaseName: root-mgmt-1
         valueFiles:
@@ -87,7 +87,7 @@ spec:
   sources:
     - repoURL: ghcr.io/therealm-tech/charts
       chart: therealm-layout-argocd
-      targetRevision: 0.2.0
+      targetRevision: 0.3.0
       helm:
         releaseName: root-nonprod-1
         valueFiles:
@@ -128,7 +128,7 @@ spec:
   sources:
     - repoURL: ghcr.io/therealm-tech/charts
       chart: therealm-layout-argocd
-      targetRevision: 0.2.0
+      targetRevision: 0.3.0
       helm:
         releaseName: root-prod-eu-1
         valueFiles:
