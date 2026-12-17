@@ -69,8 +69,19 @@ Under the opt-in doublestar globbing it matches no instance.
   "files" (list (dict "path" (index $level 3)))
   "values" $mergeValues) }}
 {{- end }}
+{{- /*
+Only the parameter its path prefix sets is read: the file's own keys also land
+at the top level of the parameters, where a Kustomization has none the patch
+reads.
+*/}}
+{{- $extraManifestsKustomization := dict
+  "repoURL" $catalogURL
+  "revision" $catalogRevision
+  "pathParamPrefix" "extraManifestsKustomizationFile"
+  "files" (list (dict "path" (printf "%sapps/{{ .values.app }}/extra-manifests/kustomization.yaml" $catalogPath)))
+  "values" $mergeValues }}
 {{- with .Values.applicationSet.requeueAfterSeconds }}
-{{- range (concat (list $instances $catalogApp $envApp $clusterApp) $argocdFiles) }}
+{{- range (concat (list $instances $catalogApp $envApp $clusterApp) $argocdFiles (list $extraManifestsKustomization)) }}
 {{- $_ := set . "requeueAfterSeconds" $.Values.applicationSet.requeueAfterSeconds }}
 {{- end }}
 {{- end }}
@@ -78,6 +89,7 @@ Under the opt-in doublestar globbing it matches no instance.
 {{- range $argocdFiles }}
 {{- $mergeGenerators = append $mergeGenerators (dict "git" .) }}
 {{- end }}
+{{- $mergeGenerators = append $mergeGenerators (dict "git" $extraManifestsKustomization) }}
 {{- $generators := list (dict "matrix" (dict "generators" (list
   (dict "git" $instances)
   (dict "merge" (dict

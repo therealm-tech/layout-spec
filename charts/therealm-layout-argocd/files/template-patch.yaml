@@ -52,18 +52,24 @@ spec:
       ref: platform
       {{- end }}
     {{- /*
-    Only `false` turns them off: a null `extraManifests` is unset. The source
-    points at apps/<app>, which every app has, because Argo CD fails an
-    Application whose source `path` does not exist.
+    Only `false` turns them off: a null `extraManifests` is unset. A Kustomize
+    source sets neither `directory` nor `kustomize`, and Argo CD's detection
+    finds the kustomization.yaml the generator found. Plain manifests point at
+    apps/<app>, which every app has, because Argo CD fails an Application
+    whose source `path` does not exist.
     */}}
     {{- $extraManifests := dig "app" "extraManifests" true . }}
     {{- if or (not (kindIs "bool" $extraManifests)) $extraManifests }}
     - repoURL: {{ quote $catalogURL }}
       targetRevision: {{ quote $catalogRevision }}
+      {{- if dig "extraManifestsKustomizationFile" "path" "path" "" . }}
+      path: {{ printf "%sapps/%s/extra-manifests" $catalogPath .values.app | quote }}
+      {{- else }}
       path: {{ printf "%sapps/%s" $catalogPath .values.app | quote }}
       directory:
         recurse: true
         include: "extra-manifests/*.yaml"
+      {{- end }}
     {{- end }}
     - repoURL: {{ quote $platformURL }}
       targetRevision: {{ quote $platformRevision }}

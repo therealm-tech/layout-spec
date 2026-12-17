@@ -56,9 +56,10 @@ hooks. They need Git, Bash, Helm and bats.
 - [`scripts/check-template-patch.sh`](scripts/check-template-patch.sh) covers
   the `templatePatch`, which `helm template` leaves as text for Argo CD to
   render per instance: the sources it yields for one effective `app` mapping
-  per source type. A new source type, or an `app` key that changes the sources,
-  gets a case of its own; the script says when a change to the patch needs it
-  adapted.
+  per source type, with plain-manifests and Kustomize extra manifests. A new
+  source type, or an `app` key or generator parameter that changes the
+  sources, gets a case of its own; the script says when a change to the patch
+  needs it adapted.
 - [`tests/release.bats`](tests/release.bats) covers
   [`scripts/release.sh`](scripts/release.sh), in `--dry-run` against a scratch
   repository whose `origin` is local: specification and chart releases, stable
