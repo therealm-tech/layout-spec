@@ -1154,7 +1154,9 @@ This appendix is informative.
 catalogue and the repo platform held by the same repository. Its catalogue
 holds five apps:
 
-- a Helm chart from an OCI registry (`argocd`);
+- a Helm chart from an OCI registry (`argocd`), whose `extra-manifests/` is
+  a Kustomize directory that generates a Grafana dashboard ConfigMap from a
+  JSON file;
 - a Helm chart held by the repo catalogue (`whoami`);
 - a Kustomize source (`katib`);
 - two Jsonnet sources sharing a library of `lib/` (`team-quotas` and
