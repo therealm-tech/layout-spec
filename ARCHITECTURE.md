@@ -81,12 +81,14 @@ flowchart TB
   env["git files<br/>envs/ENV/apps/APP/app.yaml<br/>repo platform"]
   clusterApp["git files<br/>clusters/CLUSTER/apps/APP/app.yaml<br/>repo platform"]
   argocdFiles["git files, one per level<br/>argocd.yaml, catalogue to instance<br/>repo catalogue, repo platform"]
+  kustomization["git files<br/>apps/APP/extra-manifests/kustomization.yaml<br/>repo catalogue"]
   matrix -->|"first child: one parameter set per instance"| instances
   matrix -->|"second child: rendered once per instance"| merge
   merge -->|"base"| catalogue
   merge -->|"overrides the base"| env
   merge -->|"overrides both"| clusterApp
   merge -->|"then, least to most specific"| argocdFiles
+  merge -->|"last"| kustomization
 ```
 
 - **Instances.** The first matrix child lists every instance `app.yaml` of
@@ -123,11 +125,20 @@ flowchart TB
   project, the sync options, the namespace metadata and the ignored
   differences come from it; the patch reads it as an empty mapping when no
   level sets it or a level sets it to null.
-- **Extra manifests.** Unless the effective `app` sets `extraManifests` to
-  `false`, a source points at `apps/<app>/` in the repo catalogue, at
-  `repo.catalog.revision`, filtered to `extra-manifests/*.yaml` at any depth.
-  It is the same whatever the app's source is: a chart from a registry, a
-  directory of another repository or one of the catalogue.
+- **Extra manifests.** The last merge child reads
+  `apps/<app>/extra-manifests/kustomization.yaml` from the repo catalogue, at
+  `repo.catalog.revision`. When it exists, it sets the
+  `extraManifestsKustomizationFile` parameter, and the file's own keys land
+  beside it at the top level, where they shadow nothing: a Kustomization has
+  no `app`, `argocd` or `values` key. When it is missing, it contributes
+  nothing. Unless the effective `app` sets `extraManifests` to `false`, a
+  source then deploys the extra manifests from the repo catalogue, at
+  `repo.catalog.revision`: with that parameter, it points at
+  `apps/<app>/extra-manifests/` with no type field, and Argo CD's detection
+  builds it with Kustomize; without it, it points at `apps/<app>/`, filtered
+  to `extra-manifests/*.yaml` at any depth. It is the same whatever the app's
+  source is: a chart from a registry, a directory of another repository or
+  one of the catalogue.
 - **Instance manifests.** A last source points at the instance directory of
   the repo platform, filtered to its `manifests/` by `application.manifests`.
 
@@ -166,14 +177,22 @@ flowchart TB
   `apps/<app>/charts/<chart>` for Helm, and the chart sets the library path
   on that path only. A Jsonnet source in `manifests/` keeps Argo CD's
   detection and has no shared libraries.
-- **Manifest sources rooted at a directory that always exists.** Argo CD
-  fails an `Application` whose source `path` is missing, and most apps and
-  instances have no `extra-manifests/` or `manifests/`. The two plain-manifest
-  sources therefore point at `apps/<app>/` and at the instance directory,
-  which exist for every instance since their `app.yaml` defines it, and
-  select the files with `directory.include`. Argo CD matches `include` before
-  it reads a file, and its `*` crosses `/`, so the rest of the directory,
-  `app.yaml`, `values.yaml` or a chart, is never parsed as a manifest.
+- **Manifest sources rooted at a directory that exists.** Argo CD fails an
+  `Application` whose source `path` is missing, and most apps and instances
+  have no `extra-manifests/` or `manifests/`. The two plain-manifest sources
+  therefore point at `apps/<app>/` and at the instance directory, which exist
+  for every instance since their `app.yaml` defines it, and select the files
+  with `directory.include`. Argo CD matches `include` before it reads a file,
+  and its `*` crosses `/`, so the rest of the directory, `app.yaml`,
+  `values.yaml` or a chart, is never parsed as a manifest. A Kustomize
+  `extra-manifests/` cannot be read that way: any `directory` field forces
+  plain manifests, and Argo CD only detects Kustomize from a kustomization
+  file directly in the source's `path`. Its source points at
+  `apps/<app>/extra-manifests/` itself, and only when a git files generator
+  has found the `kustomization.yaml` there, which SPEC.md makes the one file
+  that decides the directory's type. That generator reads the same
+  repository and revision as the source, so the two agree once the
+  `ApplicationSet` has seen the commit.
 - **A published chart.** The chart is released as a public OCI artefact, so a
   repository following the layout depends on a pinned chart version rather
   than on a copy of the chart, and Argo CD pulls it without credentials.

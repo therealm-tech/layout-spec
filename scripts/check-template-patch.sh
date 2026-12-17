@@ -81,6 +81,12 @@ extra_manifests='    - repoURL: "https://git.example.com/catalog.git"
       directory:
         recurse: true
         include: "extra-manifests/*.yaml"'
+kustomize_extra_manifests='    - repoURL: "https://git.example.com/catalog.git"
+      targetRevision: "v1"
+      path: "layout/apps/a1/extra-manifests"'
+# The parameters the generator of apps/a1/extra-manifests/kustomization.yaml
+# yields: its path, and the file's own keys at the top level.
+kustomization_params='"extraManifestsKustomizationFile":{"path":{"path":"layout/apps/a1/extra-manifests","basename":"extra-manifests","filename":"kustomization.yaml","basenameNormalized":"extra-manifests","filenameNormalized":"kustomization.yaml","segments":["layout","apps","a1","extra-manifests"]}},"apiVersion":"kustomize.config.k8s.io/v1beta1","kind":"Kustomization","resources":["network-policy.yaml"],"configMapGenerator":[{"name":"a1-files","files":["files/a1.py"]}],'
 instance_manifests='    - repoURL: "https://git.example.com/platform.git"
       targetRevision: "main"
       path: "clusters/c1/envs/e1/apps/a1/i1"
@@ -90,14 +96,22 @@ instance_manifests='    - repoURL: "https://git.example.com/platform.git"
 
 failed=0
 # Renders the patch for the effective `app` mapping $1, as JSON, and checks that
-# its sources are the app's source $2, the extra manifests when $3 is "yes",
-# then the instance manifests.
+# its sources are the app's source $2, the extra manifests as $3 says, then the
+# instance manifests. $3 is "yes" or "no" for an app whose extra-manifests/
+# holds no kustomization.yaml, "kustomize" or "kustomize-off" for one that does.
 check() {
-	local app="$1" want="$2" out
-	[ "$3" = yes ] && want+=$'\n'"$extra_manifests"
+	local app="$1" want="$2" out params=''
+	case "$3" in
+	yes) want+=$'\n'"$extra_manifests" ;;
+	kustomize)
+		want+=$'\n'"$kustomize_extra_manifests"
+		params="$kustomization_params"
+		;;
+	kustomize-off) params="$kustomization_params" ;;
+	esac
 	want+=$'\n'"$instance_manifests"
-	printf '{"values":{"cluster":"c1","env":"e1","app":"a1","instance":"i1"},"instanceFile":{"path":{"path":"clusters/c1/envs/e1/apps/a1/i1"}},"app":%s}\n' \
-		"$app" >"$work/patch/params.json"
+	printf '{%s"values":{"cluster":"c1","env":"e1","app":"a1","instance":"i1"},"instanceFile":{"path":{"path":"clusters/c1/envs/e1/apps/a1/i1"}},"app":%s}\n' \
+		"$params" "$app" >"$work/patch/params.json"
 	if ! out="$(helm template p "$work/patch" 2>&1)"; then
 		printf 'FAIL %s: render failed\n%s\n' "$app" "$out" >&2
 		failed=1
@@ -123,4 +137,9 @@ check '{"path":"apps/a1/charts/a1","extraManifests":null}' "$catalog_chart" yes
 check '{"path":"apps/a1/charts/a1","extraManifests":false}' "$catalog_chart" no
 check '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0","extraManifests":false}' "$registry_chart" no
 check '{"path":"apps/a1/charts/a1","sbom":{"images":{"ghcr.io/example/a1-worker":"v1"},"charts":{"c1":{"url":"https://charts.example.com","version":"1.0.0"}}}}' "$catalog_chart" yes
+check '{"path":"apps/a1/charts/a1"}' "$catalog_chart" kustomize
+check '{"path":"apps/a1/manifests"}' "$catalog_manifests" kustomize
+check '{"chart":"a1","url":"ghcr.io/example/charts","revision":"1.0.0"}' "$registry_chart" kustomize
+check '{"path":"apps/a1/charts/a1","extraManifests":null}' "$catalog_chart" kustomize
+check '{"path":"apps/a1/charts/a1","extraManifests":false}' "$catalog_chart" kustomize-off
 exit "$failed"

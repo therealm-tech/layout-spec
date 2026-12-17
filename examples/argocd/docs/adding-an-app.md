@@ -8,7 +8,11 @@
 3. Put what every instance needs and the source does not render, such as
    its NetworkPolicies, under `apps/<app>/extra-manifests/`: plain
    manifests, deployed alongside the source. One that carries no namespace
-   lands in the namespace of each instance.
+   lands in the namespace of each instance. To generate a ConfigMap from
+   files kept as they are, such as a dashboard, add a `kustomization.yaml`
+   directly in `extra-manifests/`: what it builds is then deployed, so list
+   the `.yaml` files already there under its `resources:`. It sets no
+   `namespace` and reads nothing outside `extra-manifests/`.
 4. Describe it in `apps/<app>/README.md`, without anything specific to an env
    or a cluster: the catalogue is shared by every cluster.
 5. Deploy it by creating
