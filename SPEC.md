@@ -76,8 +76,8 @@ deployed only where an instance declares it. No level other than the
 instance deploys anything by itself.
 
 A file or directory that this document does not specify has no meaning in
-the layout and is not read, except as part of the content of a source
-(Sections 3, 8.2). Dependencies and documentation files describe the layout
+the layout and is not read, except as part of the content of a source or
+of a Kustomize `extra-manifests/` (Sections 3, 6.8, 8.2). Dependencies and documentation files describe the layout
 to its readers and change nothing it deploys (Sections 8.5, 11).
 
 The layout does not depend on the system that deploys it. What a system
@@ -163,10 +163,10 @@ shown here.
   from it and, for a source `apps/<app>/jsonnet`, the libraries of `lib/` it
   imports (Section 6.7).
 
-- **Extra manifests**: The plain manifests of `apps/<app>/extra-manifests/`,
-  which every instance of the app deploys alongside its source, whatever
-  that source is, unless its effective configuration sets `extraManifests`
-  to false (Section 6.8).
+- **Extra manifests**: The manifests of `apps/<app>/extra-manifests/`,
+  plain or built with Kustomize, which every instance of the app deploys
+  alongside its source, whatever that source is, unless its effective
+  configuration sets `extraManifests` to false (Section 6.8).
 
 - **Documentation file**: A file that Section 11.1 lists as documentation
   of a role, an app, an env, a cluster, an env on a cluster, a level or an
@@ -225,7 +225,7 @@ and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
 - `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of
-  `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/`
+  `apps/<app>/` (Section 10.5), `apps/<app>/extra-manifests/`
   (Section 6.8) and the documentation files of the repo catalogue
   (Section 11.1), other than those of a layout root it shares with
   the repo platform, are read from the repo catalogue at
@@ -280,7 +280,7 @@ apps/
       <chart>/        OPTIONAL  Helm chart
     jsonnet/          OPTIONAL  Jsonnet importing the shared libraries
     manifests/        OPTIONAL  plain manifests, Kustomize or Jsonnet
-    extra-manifests/  OPTIONAL  plain manifests deployed alongside the source (Section 6.8)
+    extra-manifests/  OPTIONAL  plain manifests or Kustomize, deployed alongside the source (Section 6.8)
 lib/                  OPTIONAL  Jsonnet libraries of the apps/<app>/jsonnet sources (Section 6.7)
 ```
 
@@ -347,28 +347,52 @@ sources that import it; nothing in `lib/` is deployed by itself.
 
 ### 6.8. `apps/<app>/extra-manifests/`
 
-The extra manifests of the app: plain manifests that every instance of the
-app deploys alongside its source, whatever that source is, a chart from a
+The extra manifests of the app: manifests that every instance of the app
+deploys alongside its source, whatever that source is, a chart from a
 Helm chart repository or an OCI registry included. They hold what every
 instance needs and the source does not render, such as NetworkPolicies
 that, carrying no namespace, land in the namespace of each instance
 (Section 8.4), without a copy in the `manifests/` of each instance
 (Section 7.3).
 
-The extra manifests are the `.yaml` files at any depth under
-`apps/<app>/extra-manifests/`. Files with other extensions are not read.
-`extra-manifests/` MUST NOT contain, at any depth, a kustomization file
-(Section 8.3). It is read from the repo catalogue at
+`extra-manifests/` is a Kustomize directory if it contains
+`kustomization.yaml` directly in it, and a plain-manifests directory
+otherwise. Either way, it is read from the repo catalogue at
 `repo.catalog.revision`, like `apps/<app>/app.yaml`, whatever the effective
 revision of the source (Section 4).
 
+In a plain-manifests directory, the extra manifests are the `.yaml` files at
+any depth under `apps/<app>/extra-manifests/`. Files with other extensions
+are not read. The directory MUST NOT contain, at any depth, a kustomization
+file (Section 8.3).
+
+In a Kustomize directory, the extra manifests are the resources that
+`kustomize build` [KUSTOMIZE] renders from `apps/<app>/extra-manifests/`: a
+file it does not read, whatever its extension, is not deployed. The
+directory MUST NOT contain `kustomization.yml` or `Kustomization` directly
+in it. A kustomization file below it is read only when the kustomization
+directly in it reaches it, directly or through another one, as a resource,
+a component, a generator, a transformer or a validator. The kustomization
+directly in it, and every one it reaches:
+
+- MUST build with the default options of `kustomize build`, which rule out
+  `helmCharts` and exec or KRM-function plugins; Kustomize's built-in
+  generators and transformers MAY be used;
+- MUST reference only files and directories under
+  `apps/<app>/extra-manifests/`, and no remote resource;
+- MUST NOT set its `namespace` field nor use a `NamespaceTransformer`, which
+  would override the namespace of each instance (Section 8.4) and the one a
+  resource carries. A resource MAY carry its own namespace, in its manifest
+  or through the `namespace` of a generator, as a plain extra manifest may.
+
 An instance deploys the extra manifests of its app unless its effective
 configuration sets `extraManifests` to false (Section 8.1). For each
-instance that deploys them, a manifest under `extra-manifests/` MUST NOT
-declare a resource that the instance's source also renders, with the Helm
-release name the deploying system chooses (Section 8.4) when the source is a
-Helm chart, nor a resource that a manifest of the instance's `manifests/`
-declares (Section 7.3).
+instance that deploys them, the extra manifests MUST NOT declare a resource
+that the instance's source also renders, with the Helm release name the
+deploying system chooses (Section 8.4) when the source is a Helm chart, nor
+a resource that a manifest of the instance's `manifests/` declares
+(Section 7.3). In a Kustomize directory, the resources they declare are
+those `kustomize build` renders, under the names it gives them.
 
 `apps/<app>/manifests/` is never deployed alongside a source: it is a source
 or it is not read (Section 6.5). `extra-manifests/` is deployed alongside the
@@ -563,9 +587,9 @@ of another repository:
    directory. Files in its subdirectories, and files with other extensions,
    are not read.
 
-A plain-manifests `.yaml` file, here, in an app's `extra-manifests/`
-(Section 6.8) or in an instance's `manifests/` (Section 7.3), MAY contain
-several YAML documents.
+A plain-manifests `.yaml` file, here, in an app's plain-manifests
+`extra-manifests/` (Section 6.8) or in an instance's `manifests/`
+(Section 7.3), MAY contain several YAML documents.
 
 `values.yaml` files of the levels apply to Helm sources only. For any other
 source type, they are not read.
@@ -705,7 +729,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/` (Section 6.8), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), `apps/<app>/extra-manifests/` (Section 6.8), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read, except `cluster.yaml` and `root.yaml` (Section 4). REQUIRED. |
