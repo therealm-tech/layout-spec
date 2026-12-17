@@ -76,8 +76,8 @@ deployed only where an instance declares it. No level other than the
 instance deploys anything by itself.
 
 A file or directory that this document does not specify has no meaning in
-the layout and is not read, except as part of the content of a source
-(Sections 3, 8.2). Dependencies and documentation files describe the layout
+the layout and is not read, except as part of the content of a source or
+of a Kustomize `extra-manifests/` (Sections 3, 6.8, 8.2). Dependencies and documentation files describe the layout
 to its readers and change nothing it deploys (Sections 8.5, 11).
 
 The layout does not depend on the system that deploys it. What a system
@@ -225,7 +225,7 @@ and which repo platform it reads, and at which revisions. For an instance on
 that cluster:
 
 - `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of
-  `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/`
+  `apps/<app>/` (Section 10.5), `apps/<app>/extra-manifests/`
   (Section 6.8) and the documentation files of the repo catalogue
   (Section 11.1), other than those of a layout root it shares with
   the repo platform, are read from the repo catalogue at
@@ -370,18 +370,20 @@ In a Kustomize directory, the extra manifests are the resources that
 `kustomize build` [KUSTOMIZE] renders from `apps/<app>/extra-manifests/`: a
 file it does not read, whatever its extension, is not deployed. The
 directory MUST NOT contain `kustomization.yml` or `Kustomization` directly
-in it; a kustomization file below it is read only as a base or a component
-of the one directly in it. That kustomization, and every kustomization it
-includes:
+in it. A kustomization file below it is read only when the kustomization
+directly in it reaches it, directly or through another one, as a resource,
+a component, a generator, a transformer or a validator. The kustomization
+directly in it, and every one it reaches:
 
 - MUST build with the default options of `kustomize build`, which rule out
-  Helm charts and plugins;
-- MUST NOT read a file outside `apps/<app>/extra-manifests/`, nor a remote
-  resource: its resources, bases, components, patches and generator inputs
-  are all under that directory;
-- MUST NOT set `namespace`: a resource that carries no namespace lands in
-  the namespace of each instance (Section 8.4), which a namespace set by the
-  kustomization would replace for every instance alike.
+  `helmCharts` and exec or KRM-function plugins; Kustomize's built-in
+  generators and transformers MAY be used;
+- MUST reference only files and directories under
+  `apps/<app>/extra-manifests/`, and no remote resource;
+- MUST NOT set its `namespace` field nor use a `NamespaceTransformer`, which
+  would override the namespace of each instance (Section 8.4) and the one a
+  resource carries. A resource MAY carry its own namespace, in its manifest
+  or through the `namespace` of a generator, as a plain extra manifest may.
 
 An instance deploys the extra manifests of its app unless its effective
 configuration sets `extraManifests` to false (Section 8.1). For each
@@ -727,7 +729,7 @@ and at which revisions they are read:
 | Field | Type | Meaning |
 |---|---|---|
 | `repo.catalog.url` | string | URL of the Git repository holding the repo catalogue, in the Git form of Section 8.2. REQUIRED. |
-| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), the extra manifests of `apps/<app>/` (Section 6.8), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
+| `repo.catalog.revision` | string | Revision at which `apps/<app>/app.yaml`, `apps/<app>/values.yaml`, the binding files of `apps/<app>/` (Section 10.5), `apps/<app>/extra-manifests/` (Section 6.8), the documentation files of the repo catalogue (Section 11.1), every source held by the repo catalogue and `lib/` are read. REQUIRED. |
 | `repo.catalog.path` | string | Layout root of the repo catalogue. OPTIONAL; not set or empty means the repository root. |
 | `repo.platform.url` | string | URL of the Git repository holding the repo platform, in the Git form of Section 8.2. REQUIRED. |
 | `repo.platform.revision` | string | Revision at which the files of the repo platform are read, except `cluster.yaml` and `root.yaml` (Section 4). REQUIRED. |
@@ -1152,9 +1154,7 @@ This appendix is informative.
 catalogue and the repo platform held by the same repository. Its catalogue
 holds five apps:
 
-- a Helm chart from an OCI registry (`argocd`), whose `extra-manifests/` is
-  a Kustomize directory that generates a Grafana dashboard ConfigMap from a
-  JSON file;
+- a Helm chart from an OCI registry (`argocd`);
 - a Helm chart held by the repo catalogue (`whoami`);
 - a Kustomize source (`katib`);
 - two Jsonnet sources sharing a library of `lib/` (`team-quotas` and
