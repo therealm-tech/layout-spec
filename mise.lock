@@ -104,51 +104,51 @@ checksum = "sha256:b2cba65f8ec3de4f35ce499a1ea09774568cf8bca1b61569ef52bc67c5b8f
 url = "https://get.helm.sh/helm-v4.3.3-windows-amd64.tar.gz"
 
 [[tools.helm-docs]]
-version = "1.16.0"
+version = "1.16.1"
 backend = "aqua:norwoodj/helm-docs"
-specifiers = ["1.16.0"]
+specifiers = ["1.16.1"]
 
 [tools.helm-docs."platforms.linux-arm64"]
-checksum = "sha256:9e05944b6cdb41f1cbc282e69894a279b1619b1319ef03d768b7d121fd4be286"
+checksum = "sha256:22775fcd3853585d6c7b34fd081212f97092f530e0f0f2a41b1b73492cae92a7"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546749"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365386"
 
 [tools.helm-docs."platforms.linux-arm64-musl"]
-checksum = "sha256:9e05944b6cdb41f1cbc282e69894a279b1619b1319ef03d768b7d121fd4be286"
+checksum = "sha256:22775fcd3853585d6c7b34fd081212f97092f530e0f0f2a41b1b73492cae92a7"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546749"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365386"
 
 [tools.helm-docs."platforms.linux-x64"]
-checksum = "sha256:7dd43f8d36b79eaba79bc9e5b20d5164cf0f04afbc75892c848cd6ab9c643b97"
+checksum = "sha256:cb5c16ef31b591c4cfe9c11ff164ec4df9edb9f62c479bfac32749a6af496f8a"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546778"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365395"
 
 [tools.helm-docs."platforms.linux-x64-musl"]
-checksum = "sha256:7dd43f8d36b79eaba79bc9e5b20d5164cf0f04afbc75892c848cd6ab9c643b97"
+checksum = "sha256:cb5c16ef31b591c4cfe9c11ff164ec4df9edb9f62c479bfac32749a6af496f8a"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546778"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365395"
 
 [tools.helm-docs."platforms.macos-arm64"]
-checksum = "sha256:bc28dbb571d2acc007ded2ff8f4828f07a049ebab641bc9cb5c0b9961158d042"
+checksum = "sha256:73e4d69902c5386382d3375bd9251dc1fa84d3629e0654054bf63857b69cf982"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546673"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365293"
 
 [tools.helm-docs."platforms.macos-x64"]
-checksum = "sha256:0ab6562e722ef03d90e6ffb1d48f70aed5d192272b37b0f7095d65df6a514114"
+checksum = "sha256:1f8c9fe953ae4ea9f8819f14e645512603e19705fe428251cd00530a9a4add0b"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546677"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365298"
 
 [tools.helm-docs."platforms.windows-x64"]
-checksum = "sha256:3abeadb90e0518463ea2083303d4ea55de0b4f92d3f859af300520a6aab8d982"
+checksum = "sha256:efa5e78900955186fceeffbf54a08f6f4b872466e289e5ed48a070ff1de1df14"
 checksum_source = "mise-versions"
-url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.0/helm-docs_1.16.0_Windows_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/890546675"
+url = "https://github.com/norwoodj/helm-docs/releases/download/v1.16.1/helm-docs_1.16.1_Windows_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/norwoodj/helm-docs/releases/assets/894365392"
 
 [[tools.pre-commit]]
 version = "4.7.0"
