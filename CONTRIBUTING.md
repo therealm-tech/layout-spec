@@ -63,7 +63,8 @@ hooks. They need Git, Bash, Helm and bats.
 - [`tests/release.bats`](tests/release.bats) covers
   [`scripts/release.sh`](scripts/release.sh), in `--dry-run` against a scratch
   repository whose `origin` is local: specification and chart releases, stable
-  and pre-release, a version already held, and every usage error and refusal.
+  and pre-release, bump flags, a version already held, and every usage error and
+  refusal.
   Nothing reaches this repository, a remote or the network. A change to
   `release.sh` updates these tests in the same change.
 
@@ -132,7 +133,7 @@ failure somewhere slower.
 | Workflow | Purpose | Reproduce locally |
 | --- | --- | --- |
 | [`quality.yaml`](.github/workflows/quality.yaml) | quality gate: the `lint` and `test` jobs | `task lint`, `task test` |
-| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `<chart>-X.Y.Z` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout-argocd`; the push and the attestation have no local equivalent |
+| [`chart.yaml`](.github/workflows/chart.yaml) | checks a `chart-<name>-X.Y.Z` tag against the committed versions, then publishes the chart to `oci://ghcr.io/therealm-tech/charts` with a provenance attestation | `helm package charts/therealm-layout-argocd`; the push and the attestation have no local equivalent |
 | [`scorecard.yaml`](.github/workflows/scorecard.yaml) | grades the repository's supply-chain practices with [OpenSSF Scorecard](https://scorecard.dev), for the README badge and code scanning | — |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | runs Renovate, daily and on demand | no local equivalent; a manual run with `dryRun` logs what it would do |
 
@@ -181,17 +182,22 @@ with `origin`; it commits, tags, then asks before pushing both, defaulting to
 no. When the file holding the version already holds the one asked for, it
 commits nothing and tags `HEAD`.
 
+The first argument says what to release, `spec` or `chart`. Then comes either
+the version or a flag that increments the committed one: `--major`, `--minor`
+or, for the chart only, `--patch`. The flags are refused when the committed
+version is a pre-release.
+
 ### The specification
 
 The specification is released under `vX.Y` tags, X.Y as SPEC.md's Status of
 This Memo defines it:
 
 ```bash
-task release -- --dry-run 1.1
+task release -- spec --minor --dry-run
 ```
 
 ```bash
-task release -- 1.1
+task release -- spec --minor
 ```
 
 It sets the `Version` row of [SPEC.md](SPEC.md)'s header, moves the version
@@ -204,18 +210,24 @@ release: no workflow runs on a `v*` tag.
 
 ### The chart
 
-The chart is released under `<chart>-X.Y.Z` tags, `<chart>-X.Y.Z-rcN` for a
-pre-release, with `--chart`: `therealm-layout-argocd-1.1.0`, the name its
-`Chart.yaml` gives. `chart.yaml` publishes the chart under `charts/<chart>/`
+The chart is released under `chart-<name>-X.Y.Z` tags, `chart-<name>-X.Y.Z-rcN`
+for a pre-release: `chart-therealm-layout-argocd-1.1.0`, the name its
+`Chart.yaml` gives. `chart.yaml` publishes the chart under `charts/<name>/`
 whose `name` matches the tag, and refuses a tag that names no chart or
 disagrees with the committed versions:
 
 ```bash
-task release -- --chart --dry-run 0.2.0
+task release -- chart --minor --dry-run
 ```
 
 ```bash
-task release -- --chart 0.2.0
+task release -- chart --minor
+```
+
+A pre-release is cut with an explicit version:
+
+```bash
+task release -- chart 1.1.0-rc1
 ```
 
 It sets `version` in [`Chart.yaml`](charts/therealm-layout-argocd/Chart.yaml) and
@@ -224,7 +236,8 @@ the chart's `targetRevision` in
 [`examples/argocd/clusters/mgmt-1/root.yaml`](examples/argocd/clusters/mgmt-1/root.yaml) and
 the `--version` of the registry command in [README.md](README.md); a
 pre-release leaves them on the last stable version. It then commits
-`release chart <version>` and tags `therealm-layout-argocd-<version>`.
+`release chart <version>` and tags
+`chart-therealm-layout-argocd-<version>`.
 
 Pushing the tag runs `chart.yaml`, which publishes
 `oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd:<version>`, then attests
