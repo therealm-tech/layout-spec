@@ -67,7 +67,7 @@ artefact `oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd`. Render a
 released version from there:
 
 ```sh
-helm template root-prod-eu-1 oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version 0.3.0 --namespace argocd -f examples/argocd/clusters/prod-eu-1/cluster.yaml --set cluster=prod-eu-1
+helm template root-prod-eu-1 oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd --version 0.4.0 --namespace argocd -f examples/argocd/clusters/prod-eu-1/cluster.yaml --set cluster=prod-eu-1
 ```
 
 Each published version carries a build provenance attestation. Check that
