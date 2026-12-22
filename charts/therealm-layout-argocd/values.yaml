@@ -66,6 +66,8 @@ application:
   manifestGeneratePaths: true
   # -- (string) Project of an Application whose effective `argocd.yaml` sets no `project`. Unset → every instance must get one from its `argocd.yaml` files.
   defaultProject: ~
+  # -- (string) Project of every Application, written literally in the ApplicationSet's template, so that its git generators use the credentials Argo CD scopes to this project. An instance whose effective `argocd.yaml` sets another `project` fails to render. Excludes `defaultProject`.
+  project: ~
   # -- Sync policy of each Application.
   # @default -- see the keys below
   syncPolicy:

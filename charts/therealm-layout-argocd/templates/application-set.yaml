@@ -122,6 +122,15 @@ reads.
 {{- end }}
 {{- $_ := set $template "metadata" $metadata }}
 {{- $_ := set $template.spec "revisionHistoryLimit" $application.revisionHistoryLimit }}
+{{- /*
+Argo CD gives a git generator the repository credentials of the template's
+project only when that project is a literal: a templated one gets unscoped
+credentials only.
+*/}}
+{{- with $application.project }}
+{{- if $application.defaultProject }}{{ fail "application.project and application.defaultProject are mutually exclusive" }}{{ end }}
+{{- $_ := set $template.spec "project" . }}
+{{- end }}
 {{- with $application.defaultProject }}
 {{- $_ := set $template.spec "project" (printf "{{ dig \"project\" \"\" (dig \"argocd\" (dict) . | default (dict)) | default %s }}" (quote .)) }}
 {{- end }}

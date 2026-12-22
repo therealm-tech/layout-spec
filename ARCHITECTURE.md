@@ -125,6 +125,12 @@ flowchart TB
   project, the sync options, the namespace metadata and the ignored
   differences come from it; the patch reads it as an empty mapping when no
   level sets it or a level sets it to null.
+- **A fixed project.** `application.project` writes the project literally in
+  the `ApplicationSet`'s template instead of reading it from `argocd.yaml`.
+  Argo CD hands a git generator the repository credentials scoped to the
+  template's project only when that project is a literal, and a
+  `templatePatch` cannot set a project: the patch fails an instance whose
+  `argocd.yaml` names another one rather than deploying it elsewhere.
 - **Extra manifests.** The last merge child reads
   `apps/<app>/extra-manifests/kustomization.yaml` from the repo catalogue, at
   `repo.catalog.revision`. When it exists, it sets the
