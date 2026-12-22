@@ -12,48 +12,68 @@ chart_ref=oci://ghcr.io/therealm-tech/charts/therealm-layout-argocd
 
 usage() {
 	cat <<EOF
-Usage: task release -- [--dry-run] <spec-version>
-       task release -- --chart [--dry-run] <chart-version>
-       scripts/release.sh [--chart] [--dry-run] <version>
+Usage: task release -- spec (<version> | --major | --minor) [--dry-run]
+       task release -- chart [name] (<version> | --major | --minor | --patch) [--dry-run]
+       scripts/release.sh spec|chart ...
 
-Cut a release of the specification or, with --chart, of the therealm-layout-argocd
-chart: set its version, regenerate what derives from it, commit, tag, then ask
-before pushing.
+Cut a release of the specification or of the ${chart_dir##*/} chart: set
+its version, regenerate what derives from it, commit, tag, then ask before
+pushing.
 
-Specification release: <spec-version> is X.Y. The script sets the Version row
-of ${spec}'s header, moves the specification version the chart's README
-states it implements, from ${chart_readme_tmpl}, and tags
-v<spec-version>. Pushing the tag is the release; nothing else is published.
+spec: <version> is X.Y. The script sets the Version row of ${spec}'s header,
+moves the specification version the chart's README states it implements, from
+${chart_readme_tmpl}, and tags v<version>.
+Pushing the tag is the release; nothing else is published.
 
-Chart release: <chart-version> is X.Y.Z, or X.Y.Z-rcN for a pre-release. The
-script sets the version in ${chart_yaml}, regenerates its README and tags
-<chart>-<chart-version>, <chart> being the name in ${chart_yaml}. Pushing
-the tag is what publishes the chart to ${chart_ref%/*}. A stable
-release also moves every committed reference to the chart version: the
-targetRevision of the root Applications in ${root_yaml}, and the
---version of the helm command in ${readme}. A pre-release leaves them
-on the last stable version.
+chart: <version> is X.Y.Z, or X.Y.Z-rcN for a pre-release. The script sets the
+version in ${chart_yaml}, regenerates its README and tags
+chart-${chart_dir##*/}-<version>. Pushing the tag is what publishes the
+chart to ${chart_ref%/*}. A stable release also moves every
+committed reference to the chart version: the targetRevision of the root
+Applications in ${root_yaml}, and the --version of
+the helm command in ${readme}. A pre-release leaves them on the last stable
+version. The name may be left out: the repository holds one chart.
 
 When the file already holds <version>, there is nothing to commit: HEAD is
 tagged, once the other references are checked to match.
 
 Options:
-  --chart     release the chart instead of the specification
+  --major, --minor, --patch
+              increment the committed version and reset the lower components;
+              refused when it is a pre-release
   --dry-run   print what would change, the commit and the tag, then stop
   -h, --help  show this help
 
 Examples:
-  task release -- --dry-run 1.1
-  task release -- 1.1
-  task release -- --chart --dry-run 1.1.0
-  task release -- --chart 1.1.0-rc1
-  task release -- --chart 1.1.0
+  task release -- spec --minor --dry-run
+  task release -- spec 1.1
+  task release -- chart --patch
+  task release -- chart 1.1.0-rc1
+  task release -- chart ${chart_dir##*/} 1.1.0
 EOF
 }
 
 die() {
 	printf 'release: %s\n' "$*" >&2
 	exit 1
+}
+
+usage_error() {
+	printf 'release: %s\n\n' "$*" >&2
+	usage >&2
+	exit 1
+}
+
+# Prints version $1 with its component $2 incremented and the lower ones reset.
+bump_version() {
+	local major minor patch
+	IFS=. read -r major minor patch <<<"$1"
+	case $2 in
+	major) major=$((major + 1)) minor=0 patch=${patch:+0} ;;
+	minor) minor=$((minor + 1)) patch=${patch:+0} ;;
+	patch) patch=$((patch + 1)) ;;
+	esac
+	printf '%s.%s%s\n' "$major" "$minor" "${patch:+.$patch}"
 }
 
 spec_version() {
@@ -107,55 +127,62 @@ rewrite() {
 	mv "$file.tmp" "$file"
 }
 
-chart=false
+case ${1-} in
+-h | --help)
+	usage
+	exit 0
+	;;
+spec) chart=false ;;
+chart) chart=true ;;
+'') usage_error "expected what to release: spec or chart" ;;
+app) usage_error "this repository releases no application; expected spec or chart" ;;
+*) usage_error "expected what to release, spec or chart, got '$1'" ;;
+esac
+shift
+
+chart_name=${chart_dir##*/}
+if $chart && [[ ${1-} =~ ^[a-z] ]] && ! [[ $1 =~ ^v[0-9] ]]; then
+	[ "$1" = "$chart_name" ] || usage_error "no chart named '$1'; the repository's chart is $chart_name"
+	shift
+fi
+
 dry_run=false
 version=
+part=
 while [ $# -gt 0 ]; do
 	case $1 in
 	-h | --help)
 		usage
 		exit 0
 		;;
-	--chart) chart=true ;;
 	--dry-run) dry_run=true ;;
-	-*) die "unknown option: $1 (see --help)" ;;
+	--major | --minor | --patch)
+		[ -z "$version$part" ] || usage_error "expected one version or bump flag, got '${version:---$part}' and '$1'"
+		part=${1#--}
+		;;
+	-*) usage_error "unknown option: $1" ;;
 	*)
-		[ -z "$version" ] || die "expected one version, got '$version' and '$1'"
+		[ -z "$version$part" ] || usage_error "expected one version or bump flag, got '${version:---$part}' and '$1'"
+		[ -n "$1" ] || usage_error "the version is empty"
 		version=$1
 		;;
 	esac
 	shift
 done
 
-[ -n "$version" ] || {
-	usage >&2
-	exit 1
-}
+[ -n "$version$part" ] || usage_error "expected a version or a bump flag"
 
 if $chart; then
-	[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc[1-9][0-9]*)?$ ]] ||
-		die "'$version' is not X.Y.Z or X.Y.Z-rcN; pass the bare version, without 'v' or the chart name"
-	case $version in
-	*-*)
-		stable=false
-		kind=pre-release
-		;;
-	*)
-		stable=true
-		kind=stable
-		;;
-	esac
-	subject="release chart $version"
 	file=$chart_yaml
+	[ -n "$part" ] ||
+		[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc[1-9][0-9]*)?$ ]] ||
+		usage_error "'$version' is not X.Y.Z or X.Y.Z-rcN; pass the bare version, without 'v' or the chart name"
 else
-	if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-		[[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || die "'$version' is not X.Y; a chart release takes --chart"
-		die "'$version' is not X.Y; pass the bare version, without 'v'"
-	fi
-	stable=true
-	tag=v$version
-	subject="release spec $version"
 	file=$spec
+	[ "$part" != patch ] || usage_error "a specification version is X.Y; --patch only applies to the chart"
+	[ -n "$part" ] ||
+		[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+		usage_error "'$version' is not X.Y; pass the bare version, without 'v'"
 fi
 
 toplevel=$(git rev-parse --show-toplevel)
@@ -163,10 +190,9 @@ cd "$toplevel"
 
 if $chart; then
 	# chart.yaml finds the chart to publish from the name in the tag.
-	chart_name=$(sed -n 's/^name:[[:space:]]*//p' "$chart_yaml")
-	[ "$chart_name" = "${chart_dir##*/}" ] ||
-		die "$chart_yaml says name: '$chart_name'; it must match its directory, ${chart_dir##*/}"
-	tag=$chart_name-$version
+	name=$(sed -n 's/^name:[[:space:]]*//p' "$chart_yaml")
+	[ "$name" = "$chart_name" ] ||
+		die "$chart_yaml says name: '$name'; it must match its directory, $chart_name"
 fi
 
 dirty=$(git status --porcelain)
@@ -182,8 +208,6 @@ branch=$(git symbolic-ref --quiet --short HEAD) || die "HEAD is detached; check 
 behind=$(git rev-list --count "HEAD..origin/$default_branch")
 [ "$behind" -eq 0 ] || die "$default_branch is $behind commit(s) behind origin; run 'git pull --ff-only'"
 
-! git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || die "tag $tag already exists"
-
 if $chart; then
 	[ -n "$(root_versions)" ] || die "no chart targetRevision found in $root_yaml"
 	[ -n "$(readme_versions)" ] || die "no '$chart_ref --version' command found in $readme"
@@ -195,6 +219,28 @@ else
 	current=$(spec_version)
 	[ -n "$current" ] || die "no '| Version | X.Y |' row in the header of $spec"
 fi
+
+if [ -n "$part" ]; then
+	[[ $current != *-* ]] ||
+		die "$file holds the pre-release $current; give the version to release instead of --$part"
+	version=$(bump_version "$current" "$part")
+fi
+
+stable=true
+kind=stable
+if $chart; then
+	if [[ $version == *-* ]]; then
+		stable=false
+		kind=pre-release
+	fi
+	subject="release chart $version"
+	tag=chart-$chart_name-$version
+else
+	subject="release spec $version"
+	tag=v$version
+fi
+
+! git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || die "tag $tag already exists"
 
 if [ "$current" = "$version" ]; then
 	bump=false
@@ -245,7 +291,7 @@ fi
 if $bump; then
 	if $chart; then
 		rewrite "$chart_yaml" "s/^version:.*$/version: $version/"
-		helm-docs --chart-search-root charts
+		helm-docs --skip-version-footer --chart-search-root charts
 		if $stable; then
 			rewrite "$root_yaml" "s/^([[:space:]]+targetRevision:[[:space:]]+)[0-9][^[:space:]]*$/\\1$version/"
 			rewrite "$readme" "s#(${chart_ref} --version )[^[:space:]]+#\\1$version#"
@@ -262,7 +308,7 @@ if $bump; then
 		rewrite "$chart_readme_tmpl" \
 			-e "s/(It implements version )[0-9.]+( of the layout)/\\1$version\\2/" \
 			-e "s#(/layout-spec/blob/v)[0-9.]+(/SPEC\\.md)#\\1$version\\2#"
-		helm-docs --chart-search-root charts
+		helm-docs --skip-version-footer --chart-search-root charts
 
 		stale=
 		[ "$(spec_version)" = "$version" ] || stale="  $spec: Version $(spec_version)"
