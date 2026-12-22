@@ -79,6 +79,11 @@ spec:
         include: {{ $manifestsInclude | quote }}
   {{- /* `dig` fails on a null mapping along its path: `argocd: null` must read as empty. */}}
   {{- $argocd := dig "argocd" (dict) . | default (dict) }}
+  {{- /* A templatePatch cannot set the project: an instance naming another one is refused, not moved. */}}
+  {{- $project := dig "project" "" $argocd }}
+  {{- if and $fixedProject $project (ne $project $fixedProject) }}
+  {{- fail (printf "argocd.project is %q, but every Application of this ApplicationSet belongs to %q" $project $fixedProject) }}
+  {{- end }}
   {{- $syncOptions := concat (dig "syncOptions" (list) $argocd | default (list)) $extraSyncOptions }}
   {{- $namespaceMetadata := dig "managedNamespaceMetadata" (dict) $argocd }}
   {{- if or $syncOptions $namespaceMetadata }}

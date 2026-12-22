@@ -16,6 +16,7 @@ chart values reach it as literals declared here. The release name is a
 {{ printf "{{- $platformURL := %s }}" (quote .platformURL) }}
 {{ printf "{{- $platformRevision := %s }}" (quote .platformRevision) }}
 {{ printf "{{- $platformPath := %s }}" (quote .platformPath) }}
+{{ printf "{{- $fixedProject := %s }}" (quote (default "" .application.project)) }}
 {{ printf "{{- $helmIgnoreMissingValueFiles := %t }}" .application.helm.ignoreMissingValueFiles }}
 {{ printf "{{- $manifestsInclude := %s }}" (quote .application.manifests.include) }}
 {{ printf "{{- $manifestsRecurse := %t }}" .application.manifests.recurse }}

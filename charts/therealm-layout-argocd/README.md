@@ -27,6 +27,7 @@ How to install it, bootstrap Argo CD with it and verify a published version is i
 | application.manifests.include | string | `"manifests/*.yaml"` | Glob of the raw manifests applied from an instance directory, relative to it. |
 | application.manifests.recurse | bool | `true` | Search sub-directories of the instance directory; needed for an `include` below a sub-directory. |
 | application.name | string | `nil` | Name of each Application, as an ApplicationSet Go template reading `.values.cluster`, `.values.env`, `.values.app` and `.values.instance`. Unset → `<cluster>-<env>-<app>-<instance>`, shortened to `names.maxLength`. Set → used as is: keeping it short enough is then up to you. |
+| application.project | string | `nil` | Project of every Application, written literally in the ApplicationSet's template, so that its git generators use the credentials Argo CD scopes to this project. An instance whose effective `argocd.yaml` sets another `project` fails to render. Excludes `defaultProject`. |
 | application.revisionHistoryLimit | int | `0` | Number of sync results each Application keeps in its history. |
 | application.syncPolicy | object | see the keys below | Sync policy of each Application. |
 | application.syncPolicy.automated | object | `{}` | Automated sync of each Application, as in an Application's `syncPolicy.automated`. Empty → manual sync. |
