@@ -1,5 +1,5 @@
 app:
   url: ghcr.io/argoproj/argo-helm
   chart: argo-cd
-  revision: 10.20.12
+  revision: 10.20.14
   namespace: argocd
